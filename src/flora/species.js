@@ -157,3 +157,25 @@ function emitIris(fr, L, P, rng, em) {
   }
 }
 
+function emitDahlia(fr, L, P, rng, em) {
+  const { rnd } = rng;
+  const count = em.mesh ? (em.coarse ? 24 : 34) : 36;
+  const style = {
+    hairBase: mix3(P.primary, P.rim, 0.5), hairTip: P.rim, hairScale: 0.55,
+    color: (u, _v, av) => {
+      const c = mix3(P.accent, P.primary, smooth(0.1, 0.65, u));
+      return mix3(c, P.rim, Math.max(smooth(0.65, 1, u), smooth(0.75, 1, av) * 0.5));
+    },
+  };
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    em.petal({
+      L: L * (0.42 + 0.58 * t), W: L * (0.14 + 0.10 * t), az: i * GA,
+      r0: 0.03 + 0.16 * Math.sqrt(t), p1: 0.72, p2: 0.68, keel: 0.04,
+      phi0: 0.22 + 0.95 * t, a1: 0.28 + 0.50 * t, a2: 0.10 + 0.45 * t,
+      tw: rnd(-0.15, 0.15), bend: 0, k: -0.48 + 0.36 * t, ruf: 0.06, fr: 14, ph: rnd(0, TAU),
+    }, style, 540, 16, em.coarse ? 4 : 8, em.coarse ? 2 : 4);
+  }
+  em.center('dahlia');
+}
+
