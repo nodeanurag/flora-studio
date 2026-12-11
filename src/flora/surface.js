@@ -238,3 +238,17 @@ export function addBud(fr, L, colBase, colTip, rng, outPts, outHair, outSamples)
   }
 }
 
+export function addLeaf(fr, az, L, rng, outPts, outHair, outSamples) {
+  const { rnd } = rng;
+  addPetal(fr, {
+    L, W: L * 0.135, az, phi0: rnd(0.74, 1.05), a1: rnd(0.24, 0.55), a2: rnd(0.05, 0.38),
+    tw: rnd(-0.45, 0.45), bend: rnd(-0.1, 0.1), k: 0.44, ruf: 0.05, fr: 9, ph: rnd(0, TAU),
+  }, {
+    sampleStep: 24, hairBase: [0.46, 0.64, 0.34], hairTip: [0.74, 0.86, 0.58], hairScale: 0.55,
+    color: (u, v, av, _f, r) => {
+      const c = mix3([0.10, 0.26, 0.09], [0.32, 0.52, 0.20], 0.25 + 0.5 * r() * u);
+      return av < 0.06 ? mix3(c, [0.40, 0.62, 0.28], 0.58) : c;
+    },
+  }, 1600, 55, rng, outPts, outHair, outSamples);
+}
+
