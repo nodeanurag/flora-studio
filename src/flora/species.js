@@ -299,3 +299,31 @@ function emitTulip(fr, L, P, rng, em) {
   });
 }
 
+function emitSunflower(fr, L, P, rng, em) {
+  const { rnd } = rng;
+  const base = rnd(0, TAU);
+  em.center('sunflower');
+  const rayStyle = {
+    hairBase: P.primary, hairTip: P.rim, hairScale: 0.55,
+    color: (u, _v, av, front) => {
+      let c = mix3(mix3(P.accent, P.primary, 0.35), P.primary, smooth(0.05, 0.28, u));
+      c = mix3(c, P.rim, Math.max(smooth(0.68, 1, u) * 0.78, smooth(0.72, 1, av) * 0.45));
+      if (!front) c = mix3(c, shiftColor(P.primary, 0.74), 0.32);
+      return c;
+    },
+  };
+  for (let k = 0; k < 2; k++) {
+    for (let i = 0; i < 16; i++) {
+      em.petal({
+        L: L * (k ? 0.68 : 0.74) * rnd(0.94, 1.06), W: L * 0.135,
+        az: base + i * TAU / 16 + (k ? TAU / 32 : 0) + rnd(-0.04, 0.04),
+        r0: 0.30, p1: 0.72, p2: 0.68, keel: 0.04,
+        phi0: (k ? 0.94 : 1.12) + rnd(-0.06, 0.06),
+        a1: k ? 0.28 : 0.36, a2: 0.16,
+        tw: rnd(-0.14, 0.14), bend: rnd(-0.04, 0.04),
+        k: 0.12, ruf: 0.05, fr: 14, ph: rnd(0, TAU),
+      }, rayStyle, 460, 18, em.coarse ? 5 : 9, em.coarse ? 2 : 4);
+    }
+  }
+}
+
