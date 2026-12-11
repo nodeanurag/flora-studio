@@ -377,3 +377,85 @@ export function buildTemplateThumb(tpl, letter = {}) {
 /* ---------- DOM: write directly on the paper ---------- */
 
 /** Shrinks the handwriting (and its ruling) until a long letter fits the page, down to a readable floor. */
+function fitReadingText(card) {
+  const body = card.querySelector('.lt-body');
+  if (!body || typeof ResizeObserver === 'undefined') return;
+  let lastW = 0;
+  const fit = () => {
+    if (!card.isConnected) return;
+    if (!body.clientHeight) return;
+    let k = 1;
+    card.style.setProperty('--lt-k', '1');
+    while (k > 0.7 && body.scrollHeight > body.clientHeight + 1) {
+      k -= 0.04;
+      card.style.setProperty('--lt-k', k.toFixed(2));
+    }
+  };
+  // Web fonts load lazily on first use, so the first fit may run against a wider fallback face.
+  const onFonts = () => {
+    if (!card.isConnected) { document.fonts.removeEventListener('loadingdone', onFonts); return; }
+    fit();
+  };
+  document.fonts?.addEventListener('loadingdone', onFonts);
+  const ro = new ResizeObserver(entries => {
+    if (!card.isConnected) { ro.disconnect(); document.fonts?.removeEventListener('loadingdone', onFonts); return; }
+    const w = Math.round(entries[0].contentRect.width);
+    if (w && w !== lastW) { lastW = w; fit(); }
+  });
+  ro.observe(card);
+  document.fonts?.ready.then(fit);
+}
+
+/** Builds the editable (readOnly=false) or keepsake (readOnly=true) letter card inside container. */
+export function renderLetterSheetDOM(container, { letter, readOnly = false, onEdit }) {
+  const tpl = resolveTemplate(letter.template);
+  const font = LETTER_FONTS[letter.font] || LETTER_FONTS.script;
+  const ink = resolveInk(letter, tpl);
+  const wr = writeRectFor(tpl);
+  const headerVal = headerFor(letter, tpl);
+  const footerVal = footerFor(letter, tpl);
+  const ruling = letter.ruling || 'none';
+
+  container.replaceChildren();
+  const card = document.createElement('div');
+  card.className = `lt-card ${readOnly ? 'is-reading' : 'is-composing'} rule-${ruling}${tpl.darkPaper ? ' is-dark-paper' : ''}${letter.postmark ? ' has-postmark' : ''}`;
+  card.style.setProperty('--lt-ink', ink);
+  card.style.setProperty('--lt-font', font.css);
+  card.style.setProperty('--lt-font-style', font.style || 'normal');
+  card.style.setProperty('--lt-font-weight', font.weight || '400');
+  card.style.setProperty('--lt-fs', String(font.sizeU || 22));
+  card.style.setProperty('--lt-lh', String(font.lhU || 36));
+
+  const art = document.createElement('div');
+  art.className = 'lt-art';
+  art.innerHTML = buildStationerySvg(tpl, { seal: sealFor(letter, tpl), postmark: postmarkFor(letter) });
+
+  const writing = document.createElement('div');
+  writing.className = 'lt-writing';
+  writing.style.left = `${(wr.x / ART_W) * 100}%`;
+  writing.style.top = `${(wr.y / 800) * 100}%`;
+  writing.style.width = `${(wr.w / ART_W) * 100}%`;
+  writing.style.height = `${(wr.h / 800) * 100}%`;
+
+  const field = (tag, cls, { value, placeholder, maxLength, key, label }) => {
+    if (readOnly) {
+      const d = document.createElement('div');
+      d.className = cls;
+      d.textContent = value;
+      return d;
+    }
+    const inp = document.createElement(tag);
+    inp.className = `${cls} lt-field is-editable`;
+    if (tag === 'input') inp.type = 'text';
+    inp.maxLength = maxLength;
+    inp.placeholder = placeholder;
+    inp.value = value;
+    inp.spellcheck = true;
+    inp.setAttribute('aria-label', label);
+    inp.addEventListener('input', e => onEdit?.(key, e.target.value));
+    return inp;
+  };
+  card.append(art, writing);
+  container.append(card);
+  return { card, tpl };
+}
