@@ -682,4 +682,50 @@ export class ThreeBouquetRenderer {
     }
   }
 
+  resize() {
+    const w = this.cv.clientWidth || window.innerWidth;
+    const h = this.cv.clientHeight || window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.bloomPass.setSize(w, h);
+  }
+
+  _updateCameraAndPose(t, view, spec, w, h) {
+    const layout = LAYOUTS[spec.layout] || LAYOUTS.dome;
+    const fx = spec.fx || {};
+    this.sharedUniforms.uTime.value = t * (fx.flowSpeed ?? 1);
+    this.sharedUniforms.uFlowAmp.value = (fx.flowSpeed ?? 1) > 0 ? 1.0 : 0.0;
+
+    const asp = w / Math.max(1, h);
+    const [divY, divX] = layout.fovDiv;
+    const uF = Math.min(6 / divY, 6 * asp / divX) * view.zoom;
+    const isFlatPrint = spec.style === 'pressed' || spec.style === 'cyanotype' || spec.style === 'riso';
+    const camZ = isFlatPrint ? 13.5 : 6.0;
+
+    this.camera.fov = (2 * Math.atan(6.0 / (camZ * uF)) * 180) / Math.PI;
+    this.camera.aspect = asp;
+    this.camera.position.set(0, -layout.yOffset, camZ);
+    this.camera.lookAt(0, -layout.yOffset, 0);
+
+    const dockPx = (view.xOff || 0) * w;
+    const dockPy = (view.yOff || 0) * h;
+    if (Math.abs(dockPx) > 0.5 || Math.abs(dockPy) > 0.5) {
+      this.camera.setViewOffset(w, h, -dockPx * 0.5, dockPy * 0.5, w, h);
+    } else {
+      this.camera.clearViewOffset();
+    }
+    this.camera.updateProjectionMatrix();
+
+    const cy = Math.cos(view.ay), sy = Math.sin(view.ay);
+    const cx = Math.cos(view.ax), sx = Math.sin(view.ax);
+    this.group.matrix.set(
+      cy, 0, sy, 0,
+      sx * sy, cx, -sx * cy, 0,
+      -cx * sy, sx, cx * cy, 0,
+      0, 0, 0, 1
+    );
+  }
+
 }
