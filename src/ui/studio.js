@@ -474,6 +474,67 @@ export function mountStudio({
       ],
     };
 
+    const sFx = makeSection('Style Tuning');
+    (slidersByStyle[spec.style] || slidersByStyle['point-line']).forEach(([key, label, min, max, step, fmt]) => {
+      const row = el('div', 'slider-row');
+      const head = el('div', 'slider-head');
+      const valSpan = el('span', '', fmt(spec.fx[key] ?? 1));
+      head.append(el('span', '', label), valSpan);
+      const inp = el('input');
+      inp.type = 'range';
+      inp.min = String(min);
+      inp.max = String(max);
+      inp.step = String(step);
+      inp.value = String(spec.fx[key] ?? 1);
+      inp.addEventListener('input', e => {
+        spec.fx[key] = parseFloat(e.target.value);
+        valSpan.textContent = fmt(spec.fx[key]);
+        onChange(spec, { fxOnly: true });
+        scheduleDraftSave(spec);
+      });
+      row.append(head, inp);
+      sFx.append(row);
+    });
+    root.append(sFx);
+
+    const sNote = makeSection('Gift Note');
+    const inp = el('input', 'text-input');
+    inp.type = 'text';
+    inp.maxLength = 140;
+    inp.placeholder = 'Optional note shown on stage...';
+    inp.value = spec.note || '';
+    inp.addEventListener('input', e => {
+      spec.note = e.target.value;
+      noteOverlay.textContent = spec.note;
+      scheduleDraftSave(spec);
+    });
+    sNote.append(inp);
+    root.append(sNote);
+
+    const sExp = makeSection('Share & Export');
+    const stack = el('div', 'stack');
+    const bGift = el('button', 'opt-btn is-center is-active', 'Copy Shareable Gift Link');
+    bGift.type = 'button';
+    bGift.addEventListener('click', () => onCopyGiftLink?.());
+
+    const row = el('div', 'grid-2');
+    const bCopy = el('button', 'opt-btn is-center', 'Copy PNG');
+    bCopy.type = 'button';
+    bCopy.addEventListener('click', onCopyPng);
+    const bDl = el('button', 'opt-btn is-center', 'Download PNG');
+    bDl.type = 'button';
+    bDl.addEventListener('click', onDownloadPng);
+    row.append(bCopy, bDl);
+    stack.append(bGift, row);
+    if (spec.style === 'ascii' && onCopyAscii) {
+      const bAsc = el('button', 'opt-btn is-center is-active', 'Copy ASCII Text');
+      bAsc.type = 'button';
+      bAsc.addEventListener('click', onCopyAscii);
+      stack.append(bAsc);
+    }
+    sExp.append(stack);
+    root.append(sExp);
   }
+
   return {};
 }
