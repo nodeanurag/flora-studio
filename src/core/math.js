@@ -35,3 +35,35 @@ export function mix3(a, b, t) {
   ];
 }
 
+export function norm(v) {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+
+export function cross(a, b) {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+export function dist3(a, b) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+export function hexToRgb(hex) {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean.length === 3
+    ? clean.split('').map(c => c + c).join('')
+    : clean, 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+export function shiftColor(rgb, mul, add = 0) {
+  return [
+    clamp(rgb[0] * mul + add),
+    clamp(rgb[1] * mul + add),
+    clamp(rgb[2] * mul + add),
+  ];
+}
