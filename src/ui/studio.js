@@ -370,5 +370,110 @@ export function mountStudio({
     root.append(sRib);
   }
 
+  function renderStyleTab(root) {
+    const PRINT_IDS = new Set(['pressed', 'cyanotype', 'riso', 'plate']);
+    const studioStyles = Object.values(STYLES).filter(s => !PRINT_IDS.has(s.id));
+    const printStyles = Object.values(STYLES).filter(s => PRINT_IDS.has(s.id));
+
+    const pickStyle = st => {
+      spec.style = st.id;
+      update();
+      onToast(`Style: ${st.name}`);
+    };
+
+    const sStyle = makeSection('Studio Renderers');
+    addOptionGrid(sStyle, studioStyles, {
+      spanFirst: true,
+      isActive: st => spec.style === st.id,
+      labelOf: st => (st.id === 'point-line' ? 'Point-Line WebGL' : st.name),
+      onPick: pickStyle,
+    });
+    root.append(sStyle);
+
+    const sPrint = makeSection('Botanical Prints');
+    addOptionGrid(sPrint, printStyles, {
+      isActive: st => spec.style === st.id,
+      onPick: pickStyle,
+    });
+    root.append(sPrint);
+
+    const fxGroups = {
+      'velvet-3d': ['Lighting Mood', Object.values(LIGHTING_MOODS), 'mood', 3],
+      pixel: ['Pixel Palette', Object.values(PIXEL_PALETTES), 'pixelPalette', 2],
+      ascii: ['Sky ASCII Palette', Object.values(ASCII_MODES), 'asciiMode', 3],
+      riso: ['Risograph Ink Pair', Object.values(RISO_PALETTES), 'risoPalette', 2],
+    };
+    const fxSpec = fxGroups[spec.style];
+    if (fxSpec) {
+      const [label, items, key, cols] = fxSpec;
+      const sOpt = makeSection(label);
+      addOptionGrid(sOpt, items, {
+        cols,
+        isActive: item => spec.fx[key] === item.id,
+        onPick: item => {
+          spec.fx[key] = item.id;
+          onChange(spec, { fxOnly: true });
+          renderTabBody();
+          scheduleDraftSave(spec);
+        },
+      });
+      root.append(sOpt);
+    }
+
+    const slidersByStyle = {
+      'point-line': [
+        ['pointScale', 'Point Size', 0.65, 1.50, 0.05, v => `${v.toFixed(2)}×`],
+        ['hairAmp', 'Rim Filaments', 0.0, 1.80, 0.05, v => `${Math.round(v * 100)}%`],
+        ['connAlpha', 'Constellation Web', 0.0, 0.35, 0.01, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Breeze Speed', 0.0, 2.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      'velvet-3d': [
+        ['bloom', 'Bloom Glow', 0.0, 0.90, 0.05, v => `${Math.round(v * 100)}%`],
+        ['sheen', 'Petal Sheen', 0.0, 1.20, 0.05, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Breeze Speed', 0.0, 2.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      pixel: [
+        ['pixelSize', 'Pixel Size', 2, 8, 1, v => `${Math.round(v)}px`],
+        ['pixelDither', 'Bayer Dither', 0.0, 1.5, 0.1, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Breeze Speed', 0.0, 2.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      ascii: [
+        ['asciiCols', 'Grid Columns', 64, 150, 4, v => `${Math.round(v)}ch`],
+        ['flowSpeed', 'Sky Drift Speed', 0.0, 2.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      paper: [
+        ['inkStrength', 'Ink Line Weight', 0.0, 0.90, 0.05, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Breeze Speed', 0.0, 2.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      pressed: [
+        ['inkStrength', 'Pressed Edge', 0.0, 1.00, 0.05, v => `${Math.round(v * 100)}%`],
+        ['printGrain', 'Cotton Grain', 0.0, 1.20, 0.05, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Gentle Drift', 0.0, 1.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      cyanotype: [
+        ['printGrain', 'Wash Texture', 0.0, 1.20, 0.05, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Gentle Drift', 0.0, 1.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      riso: [
+        ['inkStrength', 'Overprint Ink', 0.0, 1.00, 0.05, v => `${Math.round(v * 100)}%`],
+        ['printGrain', 'Halftone Grain', 0.2, 1.30, 0.05, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Gentle Drift', 0.0, 1.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      plate: [
+        ['inkStrength', 'Etching Ink', 0.0, 1.00, 0.05, v => `${Math.round(v * 100)}%`],
+        ['printGrain', 'Paper Aging', 0.0, 1.20, 0.05, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Gentle Drift', 0.0, 1.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      wireframe: [
+        ['bloom', 'Line Glow', 0.0, 0.90, 0.05, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Breeze Speed', 0.0, 2.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+      crystal: [
+        ['bloom', 'Facet Specular', 0.0, 0.90, 0.05, v => `${Math.round(v * 100)}%`],
+        ['flowSpeed', 'Breeze Speed', 0.0, 2.00, 0.05, v => `${v.toFixed(2)}×`],
+      ],
+    };
+
+  }
   return {};
 }
