@@ -273,4 +273,43 @@ export const LETTER_TEMPLATES = [
     pad: { t: 90, r: 62, b: 88, l: 58 },
   },
 
-];
+  // Minimal Handmade
+  {
+    id: 'burlap-stars', name: 'Burlap & Crimson Stars', category: 'minimal', accentHex: '#8a2321',
+    mat: { c: '#7e1c23', c2: '#a5393f' },
+    under: [{ k: 'script', x: 20, y: 46, w: 460, h: 710, c: '#f1ede4', text: "je t'aime", ink: '#3a2a22' }],
+    paper: { x: 52, y: 70, w: 470, h: 660, edge: 'clean', tex: 'linen', c: '#d8cab6' },
+    stickers: [
+      { k: 'star', x: 62, y: 74, s: 1, r: -14, c: '#8a2321' },
+      { k: 'star', x: 150, y: 62, s: 0.8, r: 12, c: '#8a2321' },
+      { k: 'star', x: 62, y: 170, s: 0.85, r: 6, c: '#8a2321' },
+      { k: 'star', x: 520, y: 664, s: 0.9, r: 10, c: '#8a2321' },
+      { k: 'star', x: 430, y: 742, s: 0.8, r: -10, c: '#8a2321' },
+      { k: 'star', x: 540, y: 752, s: 1, r: 20, c: '#8a2321' },
+    ],
+    pad: { t: 122, r: 44, b: 112, l: 62 },
+  },
+  {
+    id: 'paperclip-kraft', name: 'Paperclip & Kraft', category: 'minimal', accentHex: '#8b6f47', defaultFooter: 'there is beauty in small things',
+    mat: { c: '#bfa587', p: 'scriptMat', pc: '#5e4630', vig: 0.16 },
+    under: [{ k: 'kraftTag', x: 380, y: 30, w: 190, h: 250, r: 9, c: '#a98454' }],
+    paper: { x: 60, y: 80, w: 470, h: 650, edge: 'deckle', tex: 'cotton', c: '#f4eee1' },
+    stickers: [
+      { k: 'clip', x: 472, y: 86, s: 1, r: 4 },
+      { k: 'lily', x: 94, y: 690, s: 0.9, r: 20, c: '#ffffff' },
+    ],
+    pad: { t: 86, r: 52, b: 98, l: 50 },
+  },
+  {
+    id: 'matcha-wax', name: 'Matcha Linen & Seal', category: 'minimal', accentHex: '#5b6e50',
+    mat: { c: '#cfdac9', p: 'linen', pc: '#6d7f63', vig: 0.14 },
+    paper: { x: 64, y: 76, w: 470, h: 652, edge: 'feather', tex: 'cotton', c: '#f7f4ec', halo: '#b8c7ad' },
+    stickers: [
+      { k: 'tape', x: 300, y: 78, s: 0.85, r: -2, c: '#c8d6bd' },
+      { k: 'fern', x: 98, y: 690, s: 1, r: 20, c: '#5c7250' },
+      { k: 'seal', x: 488, y: 700, s: 0.8, r: -6 },
+    ],
+    pad: { t: 80, r: 50, b: 112, l: 52 },
+  },
+].map(t => ({ ...t, matHex: t.mat.c, paperHex: t.paper.c }));
+
