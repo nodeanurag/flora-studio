@@ -263,3 +263,18 @@ export function evalVesselPoint(vessel, s, az, waist, out) {
   return col;
 }
 
+/** Shared volumetric ribbon loop centerline + strip sample */
+export function evalBowLoopFrame(side, u, v, waist, rWaist, coverScale, loopLen, loopWid, out) {
+  const th = u * Math.PI;
+  const sinTh = Math.sin(th);
+  const cx = waist[0] + side * loopLen * Math.pow(sinTh, 0.82);
+  const cy = waist[1] + 0.055 * coverScale * Math.sin(2 * th) * (1 - 0.18 * u) + 0.015 * coverScale * Math.sin(th);
+  const cz = waist[2] + rWaist + 0.024 + 0.115 * coverScale * Math.pow(sinTh, 0.9);
+  const widthHalf = loopWid * (0.28 + 0.72 * Math.pow(sinTh, 0.65));
+  const puffZ = 0.014 * coverScale * Math.cos(v * 1.45) * sinTh;
+  out[0] = cx;
+  out[1] = cy + v * widthHalf;
+  out[2] = cz + puffZ;
+  return [side * 0.25, v * 0.45, 0.88];
+}
+
