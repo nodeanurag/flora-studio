@@ -1,4 +1,4 @@
-# Cloudflare Workers configuration: static assets plus a small Worker for short gift links.
+# Cloudflare Workers configuration: static assets plus a Worker for short gift links.
 # Workers Builds runs `npm run build` and then `npx wrangler deploy`, which uploads dist/ and worker/index.js.
 name = "flora-studio"
 main = "worker/index.js"
@@ -22,8 +22,13 @@ namespace_id = "1001"
   limit = 10
   period = 60
 
-# Short gift links are stored here. Until this block is filled in and uncommented, the Worker
-# answers 503 and the app copies long links instead. See "Short gift links" in README.md.
-# [[kv_namespaces]]
-# binding = "GIFTS"
-# id = "paste-your-namespace-id-here"
+# Short gift links and compressed photos live in Cloudflare D1.
+[[d1_databases]]
+binding = "DB"
+database_name = "flora"
+database_id = "9b0aaeb8-fd9d-4326-8940-8fc80b05d70a"
+migrations_dir = "worker/migrations"
+
+# Daily cleanup of expired gifts and unreferenced photos (03:17 UTC).
+[triggers]
+crons = ["17 3 * * *"]
