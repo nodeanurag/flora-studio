@@ -427,4 +427,65 @@ function addRibbonMesh(opaqueAcc, frostAcc, waist, ribbonId, ribbonHex, coverSca
     mix3(baseCol, lightCol, 0.4), coarse ? 4 : 6, coarse ? 6 : 10
   );
 
+  // 3. Puffy Sculpted Teardrop Bow Loops & 4. Swallowtail Tails
+  const loopLen = (isTwine ? 0.14 : 0.24) * sc;
+  const loopWid = (isTwine ? 0.015 : 0.056) * sc;
+  const nu = coarse ? 8 : 16, nv = coarse ? 3 : 6;
+  const pt = [0, 0, 0];
+
+  for (const side of [-1, 1]) {
+    const lBase = target.pos.length / 3;
+    for (let iu = 0; iu <= nu; iu++) {
+      const u = iu / nu;
+      for (let iv = 0; iv <= nv; iv++) {
+        const v = -1 + (2 * iv) / nv;
+        const n = evalBowLoopFrame(side, u, v, waist, rWaist, sc, loopLen, loopWid, pt);
+        const c = mix3(baseCol, lightCol, isOrganza ? 0.45 + 0.4 * Math.abs(v) : 0.25 + 0.5 * Math.sin(Math.PI * u));
+        pushVert(target, pt[0], pt[1], pt[2], n[0], n[1], n[2], c[0], c[1], c[2]);
+      }
+    }
+    const lStr = nv + 1;
+    for (let iu = 0; iu < nu; iu++) {
+      for (let iv = 0; iv < nv; iv++) {
+        const a = lBase + iu * lStr + iv, b = lBase + (iu + 1) * lStr + iv, c = a + 1, d = b + 1;
+        target.idx.push(a, b, c, b, d, c);
+        if (iv === 0 || iv === nv - 1 || iu % 4 === 0) {
+          const ia = a * 3, ib = b * 3;
+          pushWireSeg(target, [target.pos[ia], target.pos[ia + 1], target.pos[ia + 2]], [target.pos[ib], target.pos[ib + 1], target.pos[ib + 2]], baseCol, lightCol);
+        }
+      }
+    }
+
+    // Draped V-notched ribbon tails
+    const tBase = target.pos.length / 3;
+    const tSteps = coarse ? 6 : 12;
+    const tGrid = [-1, 0, 1]; // 3 verts across width to capture crisp fishtail V-notch
+    for (let i = 0; i <= tSteps; i++) {
+      const f = i / tSteps;
+      for (const v of tGrid) {
+        const maxT = isTwine ? 1.0 : 1.0 - 0.14 * (1 - Math.abs(v));
+        const t = f * maxT;
+        const hw = (isTwine ? 0.010 : 0.028 * (1 + 0.42 * t)) * sc;
+        const cx = waist[0] + side * (0.045 * sc + 0.22 * sc * Math.pow(t, 0.85)) + 0.015 * Math.sin(t * 7);
+        const cy = waist[1] - 0.03 - (isTwine ? 0.44 : 0.64) * sc * t + 0.02 * Math.sin(t * 6);
+        const cz = waist[2] + rWaist + 0.025 + 0.13 * sc * Math.pow(t, 0.75) + 0.018 * Math.sin(t * 5);
+        const c = mix3(baseCol, lightCol, Math.abs(v) * 0.55 + t * 0.3);
+        pushVert(target, cx + v * hw, cy, cz, side * 0.18, 0.18, 0.96, c[0], c[1], c[2]);
+      }
+    }
+    for (let i = 0; i < tSteps; i++) {
+      for (let j = 0; j < 2; j++) {
+        const a = tBase + i * 3 + j, b = tBase + (i + 1) * 3 + j, c = a + 1, d = b + 1;
+        target.idx.push(a, b, c, b, d, c);
+        if (j === 0 || i === tSteps - 1) {
+          const ia = a * 3, ib = b * 3, id = d * 3;
+          pushWireSeg(target, [target.pos[ia], target.pos[ia + 1], target.pos[ia + 2]], [target.pos[ib], target.pos[ib + 1], target.pos[ib + 2]], baseCol, lightCol);
+          if (i === tSteps - 1) {
+            pushWireSeg(target, [target.pos[ib], target.pos[ib + 1], target.pos[ib + 2]], [target.pos[id], target.pos[id + 1], target.pos[id + 2]], baseCol, lightCol);
+          }
+        }
+      }
+    }
+  }
 }
+
