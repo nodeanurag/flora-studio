@@ -67,4 +67,50 @@ export const LETTER_TEMPLATES = [
     pad: { t: 88, r: 50, b: 92, l: 52 },
   },
 
+  // Botanical & Pressed
+  {
+    id: 'white-lily-news', name: 'White Lily & Newsprint', category: 'botanical', accentHex: '#849678',
+    mat: { c: '#d2c9b8', p: 'news', pc: '#8f8576', vig: 0.16 },
+    under: [
+      { k: 'newsColumns', x: 16, y: 22, w: 330, h: 420, r: -5, c: '#ece6d8', e: 'torn' },
+      { k: 'newsColumns', x: 288, y: 428, w: 300, h: 350, r: 4, c: '#e8e1d1', e: 'torn', cols: 3 },
+    ],
+    paper: { x: 72, y: 84, w: 456, h: 640, edge: 'clean', tex: 'fine', c: '#f7f3e9' },
+    stickers: [
+      { k: 'tape', x: 300, y: 84, s: 0.9, r: -3, c: '#d8cfbd' },
+      { k: 'lily', x: 100, y: 118, s: 1, r: -20 },
+      { k: 'lily', x: 498, y: 690, s: 0.85, r: 150 },
+    ],
+    pad: { t: 92, r: 46, b: 94, l: 58 },
+  },
+  {
+    id: 'espresso-monarch', name: 'Espresso & Monarch', category: 'botanical', accentHex: '#c76c2a',
+    mat: { c: '#3d281e', c2: '#2a1a12' },
+    under: [
+      { k: 'postcard', x: 330, y: 22, w: 250, h: 180, r: 7, c: '#e8dcc3' },
+      { k: 'script', x: 18, y: 520, w: 262, h: 262, r: -6, c: '#e4d3b0', text: 'mon amour', e: 'torn' },
+    ],
+    paper: { x: 60, y: 92, w: 470, h: 640, edge: 'torn', tex: 'cotton', c: '#efe6d4', border: 'inner', bc: '#7a5a3e' },
+    stickers: [
+      { k: 'stamp', x: 108, y: 120, s: 0.72, r: -8, c: '#9b4a24' },
+      { k: 'butterfly', x: 502, y: 120, s: 0.9, r: 14, c: '#c96828' },
+      { k: 'fern', x: 84, y: 700, s: 0.95, r: -25, c: '#6f784c' },
+    ],
+    pad: { t: 92, r: 64, b: 98, l: 50 },
+    pm: { x: 420, y: 196 },
+  },
+  {
+    id: 'olive-herbarium', name: 'Olive Herbarium', category: 'botanical', accentHex: '#4f5d38', defaultFooter: 'SPECIMEN FOLIO',
+    mat: { c: '#8e896b', p: 'linen', pc: '#5b573f' },
+    under: [{ k: 'grid', x: 36, y: 40, w: 528, h: 720, r: -2, c: '#ece6d2' }],
+    paper: { x: 72, y: 78, w: 456, h: 646, edge: 'clean', tex: 'fine', c: '#ddd5bd', border: 'inner', bc: '#4f5d38' },
+    stickers: [
+      { k: 'tape', x: 116, y: 84, s: 0.7, r: -38, c: '#cfc7a2' },
+      { k: 'tape', x: 484, y: 84, s: 0.7, r: 38, c: '#cfc7a2' },
+      { k: 'fern', x: 112, y: 150, s: 1.25, r: -30, c: '#55673d' },
+      { k: 'label', x: 440, y: 694, lines: ['PRESSED FLORA', 'No. 0214'], s: 0.8, r: -2, bg: '#efe8d2', fg: '#3b4a2a' },
+    ],
+    pad: { t: 98, r: 46, b: 104, l: 64 },
+  },
+  {
 ];
