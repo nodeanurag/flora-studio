@@ -250,4 +250,27 @@ export const LETTER_TEMPLATES = [
     pad: { t: 76, r: 44, b: 152, l: 64 },
   },
 
+  // Dark Editorial & Night
+  {
+    id: 'crumpled-crimson', name: 'Crumpled Crimson', category: 'editorial', accentHex: '#f3dec8', darkPaper: true,
+    mat: { c: '#c8b7a2', p: 'linen', pc: '#7d6b54', vig: 0.18 },
+    paper: { x: 64, y: 78, w: 470, h: 650, edge: 'deckle', tex: 'crumpled', c: '#5c121c' },
+    stickers: [
+      { k: 'tape', x: 482, y: 82, s: 0.8, r: 28, c: '#e7d9c6' },
+      { k: 'pin', x: 94, y: 82, s: 0.9, r: -24 },
+      { k: 'lily', x: 500, y: 692, s: 0.9, r: 150, c: '#f2e0ae' },
+    ],
+    pad: { t: 78, r: 48, b: 100, l: 50 },
+  },
+  {
+    id: 'starlit-midnight', name: 'Starlit Night & Gold', category: 'editorial', accentHex: '#e6c88a', darkPaper: true,
+    mat: { c: '#0d101b', p: 'stars', pc: '#e6c88a' },
+    paper: { x: 60, y: 72, w: 480, h: 660, edge: 'clean', tex: 'fine', c: '#1a2031', border: 'gold', bc: '#d9b872' },
+    stickers: [
+      { k: 'moon', x: 492, y: 112, s: 0.9, r: -8 },
+      { k: 'butterfly', x: 100, y: 700, s: 0.7, r: -14, c: '#d4b46a' },
+    ],
+    pad: { t: 90, r: 62, b: 88, l: 58 },
+  },
+
 ];
