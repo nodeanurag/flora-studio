@@ -35,12 +35,76 @@ function showToast(msg) {
 // Counted on every entry point (landing, studio, gift links); only the landing page displays it.
 visitCount();
 
-const decoded = await decodeHashStateAsync(location.hash);
+const SHORT_GIFT_PATH = /^\/g\/([A-Za-z0-9_-]{8,12})\/?$/;
+const GIFT_ID = /^[A-Za-z0-9_-]{8,12}$/;
+let shortGiftFailed = false;
+
+async function fetchWithTimeout(url, options = {}, ms = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal, credentials: 'same-origin' });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Opens a short link (/g/:id) by loading the stored gift fragment from the Worker. */
+async function loadShortGift() {
+  const m = SHORT_GIFT_PATH.exec(location.pathname);
+  if (!m) return null;
+  try {
+    const res = await fetchWithTimeout(`/api/gift/${m[1]}`, { headers: { Accept: 'text/plain' } });
+    if (res.ok) {
+      const found = await decodeHashStateAsync(`#${(await res.text()).trim()}`);
+      if (found) return found;
+    }
+  } catch {}
+  shortGiftFailed = true;
+  try { history.replaceState(null, '', '/'); } catch {}
+  return null;
+}
+
+/** Saves the gift on the Worker and returns its short URL, or null if that isn't possible right now. */
+async function createShortGiftUrl(hash) {
+  if (!hash.startsWith('#g2=')) return null;
+  try {
+    const res = await fetchWithTimeout('/api/gift', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: hash.slice(1),
+    }, 6000);
+    if (!res.ok) return null;
+    const { id } = await res.json();
+    return typeof id === 'string' && GIFT_ID.test(id) ? `${location.origin}/g/${id}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Safari only allows clipboard writes during the click itself. Handing it a ClipboardItem that
+ * holds a promise keeps that permission while the short link is being created.
+ */
+async function copyTextAsync(textPromise) {
+  if (window.ClipboardItem && navigator.clipboard?.write) {
+    try {
+      const blob = textPromise.then(t => new Blob([t], { type: 'text/plain' }));
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+      return await textPromise;
+    } catch {}
+  }
+  const text = await textPromise;
+  await navigator.clipboard.writeText(text);
+  return text;
+}
+
+const decoded = (await loadShortGift()) || await decodeHashStateAsync(location.hash);
 const startDraft = !decoded && /^#studio\b/i.test(location.hash || '') ? loadDraft() : null;
 const initialSpec = decoded?.spec || startDraft || createSpecFromPreset('mixed-360');
 let landingBaseline = '';
 const isGiftMode = Boolean(decoded?.viewOnly);
-const hasDirectHash = Boolean(decoded) || /^#(g=|g0=|b=|studio\b)/i.test(location.hash || '');
+const hasDirectHash = Boolean(decoded) || /^#(g2=|g=|g0=|b=|studio\b)/i.test(location.hash || '');
 let isLanding = !isGiftMode && !hasDirectHash;
 
 const store = new BouquetDataStore();
@@ -472,16 +536,19 @@ if (isGiftMode) {
     onDownloadPng: downloadPng,
     onCopyAscii: copyAscii,
     onCopyGiftLink: async () => {
-      const hash = await encodeGiftHashAsync(initialSpec);
-      const url = `${location.origin}${location.pathname}${hash}`;
+      // No await before copyTextAsync: Safari needs the clipboard call inside the click.
+      const hashPromise = encodeGiftHashAsync(initialSpec);
+      const urlPromise = hashPromise.then(async hash => (await createShortGiftUrl(hash)) || `${location.origin}/${hash}`);
       try {
-        await navigator.clipboard.writeText(url);
-        showToast('Gift link copied · paste it anywhere to send');
+        const url = await copyTextAsync(urlPromise);
+        showToast(url.includes('#') ? 'Copied the long gift link · short links are unavailable right now' : 'Gift link copied · paste it anywhere to send');
+        return url.length;
       } catch {
+        const hash = await hashPromise;
         location.hash = hash;
         showToast('Gift link is in the address bar · copy it to send');
+        return location.href.length;
       }
-      return url.length;
     },
     onExportPoster: exportPoster,
     onPreviewGift: () => enterRecipientPreview(false),
@@ -536,6 +603,7 @@ if (isGiftMode) {
 }
 
 document.body.classList.remove('is-booting');
+if (shortGiftFailed) showToast("Couldn't open that gift link · check it was copied in full");
 
 window.addEventListener('resize', () => {
   syncLandingScrollFade();
