@@ -542,4 +542,35 @@ function addCoverMesh(opaqueAcc, frostAcc, glassAcc, waist, coverId, wrapTintHex
     return;
   }
 
+  // Sheets mode: derive mesh grids directly from wraps.js shared parameterization
+  const nu = coarse ? 9 : 18, nv = coarse ? 8 : 16;
+  const pt = [0, 0, 0];
+  for (const sheet of recipe.sheets) {
+    const acc = sheet.isGlass ? frostAcc : opaqueAcc;
+    const bIdx = acc.pos.length / 3;
+    for (let iu = 0; iu <= nu; iu++) {
+      const s = iu / nu;
+      for (let iv = 0; iv <= nv; iv++) {
+        const v = -1 + (2 * iv) / nv;
+        const pleat = evalWrapSheetPoint(sheet, s, v, waist, coverScale, envAt, pt);
+        const nr = evalWrapSheetNormal(sheet, s, v, waist, coverScale, envAt, pt);
+        const c = evalWrapSheetColor(sheet, s, v, pleat);
+        pushVert(acc, pt[0], pt[1], pt[2], nr[0], nr[1], nr[2], c[0], c[1], c[2]);
+      }
+    }
+    const stride = nv + 1;
+    for (let iu = 0; iu < nu; iu++) {
+      for (let iv = 0; iv < nv; iv++) {
+        const a = bIdx + iu * stride + iv, b = bIdx + (iu + 1) * stride + iv, c = a + 1, d = b + 1;
+        acc.idx.push(a, b, c, b, d, c);
+        if (coarse || iu === nu - 1 || iv === 0 || iv === nv - 1 || iv % 3 === 0 || iu % 5 === 0) {
+          const ia = a * 3, ib = b * 3, ic = c * 3, id = d * 3;
+          pushWireSeg(acc, [acc.pos[ia], acc.pos[ia + 1], acc.pos[ia + 2]], [acc.pos[ib], acc.pos[ib + 1], acc.pos[ib + 2]], sheet.colA, sheet.colB);
+          if (iu === nu - 1) pushWireSeg(acc, [acc.pos[ib], acc.pos[ib + 1], acc.pos[ib + 2]], [acc.pos[id], acc.pos[id + 1], acc.pos[id + 2]], sheet.colB, sheet.colB);
+          if (iu % 5 === 0 || coarse) pushWireSeg(acc, [acc.pos[ia], acc.pos[ia + 1], acc.pos[ia + 2]], [acc.pos[ic], acc.pos[ic + 1], acc.pos[ic + 2]], sheet.colA, sheet.colB);
+        }
+      }
+    }
+  }
 }
+
