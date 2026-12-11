@@ -74,3 +74,28 @@ export async function compressPhoto(file) {
   return { dataUrl: await blobToDataUrl(best.blob), bytes: best.blob.size, w: best.w, h: best.h };
 }
 
+/** Splits a data URL into a short mime code and base64url payload for the gift link. */
+export function photoToLinkParts(dataUrl) {
+  const m = /^data:(image\/(?:webp|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl || '');
+  if (!m) return null;
+  const code = m[1] === 'image/webp' ? 'w' : 'j';
+  return { code, b64url: m[2].replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
+}
+
+/** Rebuilds a safe data URL from link parts; returns '' for anything unexpected. */
+export function photoFromLinkParts(code, b64url) {
+  const mime = MIME_CODES[code];
+  if (!mime || typeof b64url !== 'string' || !/^[A-Za-z0-9_-]+$/.test(b64url)) return '';
+  let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4) b64 += '=';
+  return `data:${mime};base64,${b64}`;
+}
+
+export function isSafePhotoDataUrl(v) {
+  return typeof v === 'string' && /^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
+}
+
+export function photoBytes(dataUrl) {
+  const i = (dataUrl || '').indexOf(',');
+  return i < 0 ? 0 : Math.floor(((dataUrl.length - i - 1) * 3) / 4);
+}
