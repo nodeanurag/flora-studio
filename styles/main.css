@@ -374,6 +374,130 @@ button.is-active {
   background: linear-gradient(180deg, transparent, var(--well));
 }
 
+.dock-expiry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dock-expiry-lbl {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.dock-expiry-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--well);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.dock-expiry-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.dock-expiry-btn:hover { color: var(--text); }
+
+.dock-expiry-btn.is-active {
+  background: var(--accent-bg);
+  color: var(--text);
+}
+
+.sent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sent-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--well);
+}
+
+.sent-item-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sent-item-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sent-item-id {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.sent-item-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.sent-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.sent-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.sent-btn.is-danger:hover {
+  border-color: rgba(244, 114, 132, 0.5);
+  color: #fca5a5;
+  background: rgba(244, 114, 132, 0.1);
+}
+
+.sent-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.turnstile-host {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+}
+
 .dock-cta {
   display: grid;
   grid-template-columns: 1fr 1.25fr;

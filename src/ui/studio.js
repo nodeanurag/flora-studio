@@ -16,6 +16,12 @@ export function mountStudio({
   onDownloadPng,
   onCopyAscii,
   onCopyGiftLink,
+  getExpiry,
+  setExpiry,
+  getSentGifts,
+  onCopySentGift,
+  onUpdateSentGift,
+  onDeleteSentGift,
   onExportPoster,
   onPreviewGift,
   onOpenLetter,
@@ -948,6 +954,46 @@ export function mountStudio({
     sendStack.append(bGift, exRow);
     sSend.append(sendStack);
     root.append(sSend);
+
+    const sent = getSentGifts?.() || [];
+    if (sent.length) {
+      const sSent = makeSection('Sent Links', `${sent.length}`);
+      const list = el('div', 'sent-list');
+      sent.forEach(item => {
+        const row = el('div', 'sent-item');
+        const top = el('div', 'sent-item-head');
+        const info = el('div', 'sent-item-meta');
+        info.append(
+          el('span', 'sent-item-title', item.label || 'Bouquet'),
+          el('span', 'sent-item-id', `/g/${item.id} · ${item.expiry === 'never' ? 'No expiry' : (item.expiry === '30d' ? '30 days' : '1 year')}`),
+        );
+        top.append(info);
+        const acts = el('div', 'sent-item-actions');
+        const bCopy = el('button', 'sent-btn', 'Copy');
+        bCopy.type = 'button';
+        bCopy.addEventListener('click', () => onCopySentGift?.(item.id));
+        const bUpd = el('button', 'sent-btn', 'Update');
+        bUpd.type = 'button';
+        bUpd.title = 'Overwrite this link with your current bouquet and letter';
+        bUpd.addEventListener('click', async () => {
+          bUpd.disabled = true;
+          await onUpdateSentGift?.(item.id);
+          bUpd.disabled = false;
+        });
+        const bDel = el('button', 'sent-btn is-danger', 'Delete');
+        bDel.type = 'button';
+        bDel.addEventListener('click', async () => {
+          bDel.disabled = true;
+          await onDeleteSentGift?.(item.id);
+          bDel.disabled = false;
+        });
+        acts.append(bCopy, bUpd, bDel);
+        row.append(top, acts);
+        list.append(row);
+      });
+      sSent.append(list);
+      root.append(sSent);
+    }
   }
 
   function renderTabBody() {
@@ -991,6 +1037,38 @@ export function mountStudio({
 
   document.getElementById('btnDockPreview')?.addEventListener('click', () => onPreviewGift?.());
   document.getElementById('btnDockShare')?.addEventListener('click', () => onCopyGiftLink?.());
+
+  const dockFoot = dockEl.querySelector('.dock-foot');
+  const dockCta = dockFoot?.querySelector('.dock-cta');
+  const EXPIRY_OPTS = [
+    { id: '30d', label: '30d' },
+    { id: '1y', label: '1 yr' },
+    { id: 'never', label: 'Never' },
+  ];
+  let syncExpiryPills = () => {};
+  if (dockFoot && dockCta && setExpiry) {
+    const expRow = el('div', 'dock-expiry');
+    expRow.append(el('span', 'dock-expiry-lbl', 'Link lasts'));
+    const expSeg = el('div', 'dock-expiry-seg');
+    const btns = EXPIRY_OPTS.map(opt => {
+      const b = el('button', 'dock-expiry-btn', opt.label);
+      b.type = 'button';
+      b.dataset.expiry = opt.id;
+      b.addEventListener('click', () => {
+        setExpiry(opt.id);
+        syncExpiryPills();
+      });
+      expSeg.append(b);
+      return b;
+    });
+    syncExpiryPills = () => {
+      const cur = getExpiry?.() || '1y';
+      btns.forEach(b => b.classList.toggle('is-active', b.dataset.expiry === cur));
+    };
+    syncExpiryPills();
+    expRow.append(expSeg);
+    dockFoot.insertBefore(expRow, dockCta);
+  }
 
   btnDockToggle.addEventListener('click', () => {
     dockOpen = !dockOpen;
@@ -1086,6 +1164,9 @@ export function mountStudio({
         const f = inp.dataset.ltField;
         if (f && document.activeElement !== inp) inp.value = lt[f] || '';
       });
+    },
+    refreshSentGifts() {
+      if (activeTab === 'letter' && activeLetterSubTab === 'seal') renderTabBody();
     },
   };
 }

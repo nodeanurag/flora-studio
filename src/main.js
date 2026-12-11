@@ -1,7 +1,9 @@
 import {
-  SPECIES, LETTER_STARTERS, createSpecFromPreset, decodeHashStateAsync, encodeGiftHashAsync, loadDraft,
+  SPECIES, LAYOUTS, LETTER_STARTERS, createSpecFromPreset, decodeHashStateAsync, encodeGiftHashAsync, loadDraft,
 } from './core/spec.js';
-import { keepStudioHash, scheduleDraftSave } from './core/draft.js';
+import {
+  keepStudioHash, loadSentGifts, removeSentGift, saveSentGift, scheduleDraftSave,
+} from './core/draft.js';
 import { BouquetDataStore } from './flora/bouquetBuilder.js';
 import { createViewportController } from './render/viewport.js';
 import { PointLineRenderer } from './render/pointLineRenderer.js';
@@ -37,7 +39,17 @@ visitCount();
 
 const SHORT_GIFT_PATH = /^\/g\/([A-Za-z0-9_-]{8,12})\/?$/;
 const GIFT_ID = /^[A-Za-z0-9_-]{8,12}$/;
+// Replaced by scripts/build.mjs with the CF_TURNSTILE_SITE_KEY build variable, so the
+// key ships in dist/ but never lives in this repository. Local builds keep the placeholder
+// and skip Turnstile; the app then copies long gift links.
+const TURNSTILE_SITE_KEY = '__TURNSTILE_SITE_KEY__';
 let shortGiftFailed = false;
+let giftExpiry = '1y';
+let lastShared = null;
+let tsScriptPromise = null;
+let tsWidgetId = null;
+let tsHost = null;
+let tsPending = null;
 
 async function fetchWithTimeout(url, options = {}, ms = 8000) {
   const ctrl = new AbortController();
@@ -47,6 +59,62 @@ async function fetchWithTimeout(url, options = {}, ms = 8000) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+function loadTurnstileApi() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (tsScriptPromise) return tsScriptPromise;
+  tsScriptPromise = new Promise(resolve => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = () => resolve(window.turnstile || null);
+    s.onerror = () => resolve(null);
+    document.head.append(s);
+  });
+  return tsScriptPromise;
+}
+
+async function getTurnstileToken() {
+  if (TURNSTILE_SITE_KEY.startsWith('__')) return null;
+  const ts = await Promise.race([
+    loadTurnstileApi(),
+    new Promise(r => setTimeout(() => r(null), 4000)),
+  ]);
+  if (!ts) return null;
+  if (!tsHost) {
+    tsHost = document.createElement('div');
+    tsHost.className = 'turnstile-host';
+    document.body.append(tsHost);
+  }
+  return new Promise(resolve => {
+    const finish = tok => {
+      clearTimeout(timer);
+      if (tsPending?.resolve === finish) tsPending = null;
+      resolve(tok || null);
+    };
+    const timer = setTimeout(() => finish(null), 8000);
+    tsPending = { resolve: finish };
+    if (tsWidgetId == null) {
+      tsWidgetId = ts.render(tsHost, {
+        sitekey: TURNSTILE_SITE_KEY,
+        execution: 'execute',
+        appearance: 'interaction-only',
+        callback: token => tsPending?.resolve(token),
+        'error-callback': () => tsPending?.resolve(null),
+        'expired-callback': () => tsPending?.resolve(null),
+      });
+    } else {
+      ts.reset(tsWidgetId);
+    }
+    ts.execute(tsWidgetId);
+  });
+}
+
+function giftLabelFor(spec) {
+  const to = spec.letter?.enabled && spec.letter?.to?.trim();
+  if (to) return `To ${to.slice(0, 22)}`;
+  return LAYOUTS[spec.layout]?.name || 'Custom Bouquet';
 }
 
 /** Opens a short link (/g/:id) by loading the stored gift fragment from the Worker. */
@@ -65,18 +133,35 @@ async function loadShortGift() {
   return null;
 }
 
-/** Saves the gift on the Worker and returns its short URL, or null if that isn't possible right now. */
-async function createShortGiftUrl(hash) {
+/** Saves the gift on the Worker and returns its short URL, or null if unavailable. */
+async function createShortGiftUrl(hash, spec) {
   if (!hash.startsWith('#g2=')) return null;
+  if (lastShared && lastShared.hash === hash && lastShared.expiry === giftExpiry) {
+    return `${location.origin}/g/${lastShared.id}`;
+  }
   try {
+    const turnstile = await getTurnstileToken();
     const res = await fetchWithTimeout('/api/gift', {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      body: hash.slice(1),
-    }, 6000);
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      body: JSON.stringify({ gift: hash.slice(1), expiry: giftExpiry, turnstile }),
+    }, 8000);
     if (!res.ok) return null;
-    const { id } = await res.json();
-    return typeof id === 'string' && GIFT_ID.test(id) ? `${location.origin}/g/${id}` : null;
+    const { id, editToken, expiresAt } = await res.json();
+    if (typeof id !== 'string' || !GIFT_ID.test(id)) return null;
+    if (typeof editToken === 'string' && editToken) {
+      saveSentGift({
+        id,
+        editToken,
+        createdAt: Math.floor(Date.now() / 1000),
+        expiresAt: expiresAt ?? null,
+        expiry: giftExpiry,
+        label: giftLabelFor(spec),
+      });
+      uiApi?.refreshSentGifts?.();
+    }
+    lastShared = { hash, expiry: giftExpiry, id };
+    return `${location.origin}/g/${id}`;
   } catch {
     return null;
   }
@@ -538,7 +623,7 @@ if (isGiftMode) {
     onCopyGiftLink: async () => {
       // No await before copyTextAsync: Safari needs the clipboard call inside the click.
       const hashPromise = encodeGiftHashAsync(initialSpec);
-      const urlPromise = hashPromise.then(async hash => (await createShortGiftUrl(hash)) || `${location.origin}/${hash}`);
+      const urlPromise = hashPromise.then(async hash => (await createShortGiftUrl(hash, initialSpec)) || `${location.origin}/${hash}`);
       try {
         const url = await copyTextAsync(urlPromise);
         showToast(url.includes('#') ? 'Copied the long gift link · short links are unavailable right now' : 'Gift link copied · paste it anywhere to send');
@@ -548,6 +633,74 @@ if (isGiftMode) {
         location.hash = hash;
         showToast('Gift link is in the address bar · copy it to send');
         return location.href.length;
+      }
+    },
+    getExpiry: () => giftExpiry,
+    setExpiry: next => { giftExpiry = next; },
+    getSentGifts: loadSentGifts,
+    onCopySentGift: async id => {
+      const url = `${location.origin}/g/${id}`;
+      try {
+        await copyTextAsync(Promise.resolve(url));
+        showToast('Gift link copied');
+      } catch {
+        showToast(url);
+      }
+    },
+    onUpdateSentGift: async id => {
+      const entry = loadSentGifts().find(g => g.id === id);
+      if (!entry) return false;
+      const hashPromise = encodeGiftHashAsync(initialSpec);
+      const urlPromise = hashPromise.then(async hash => {
+        const res = await fetchWithTimeout(`/api/gift/${id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json;charset=UTF-8',
+            Authorization: `Bearer ${entry.editToken}`,
+          },
+          body: JSON.stringify({ gift: hash.slice(1), expiry: giftExpiry }),
+        }, 8000);
+        if (res.status === 404) {
+          removeSentGift(id);
+          uiApi?.refreshSentGifts?.();
+          throw new Error('not-found');
+        }
+        if (!res.ok) throw new Error('update-failed');
+        const data = await res.json();
+        saveSentGift({ ...entry, expiresAt: data.expiresAt ?? null, expiry: giftExpiry, label: giftLabelFor(initialSpec) });
+        lastShared = { hash, expiry: giftExpiry, id };
+        uiApi?.refreshSentGifts?.();
+        return `${location.origin}/g/${id}`;
+      });
+      try {
+        await copyTextAsync(urlPromise);
+        showToast('Updated gift link and copied');
+        return true;
+      } catch (err) {
+        showToast(err?.message === 'not-found' ? 'That gift expired or was removed' : 'Could not update that gift right now');
+        return false;
+      }
+    },
+    onDeleteSentGift: async id => {
+      const entry = loadSentGifts().find(g => g.id === id);
+      if (!entry) return false;
+      try {
+        const res = await fetchWithTimeout(`/api/gift/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${entry.editToken}` },
+        }, 8000);
+        if (!res.ok && res.status !== 404) {
+          showToast('Could not delete that gift right now');
+          return false;
+        }
+        removeSentGift(id);
+        if (lastShared?.id === id) lastShared = null;
+        uiApi?.refreshSentGifts?.();
+        showToast('Gift link deleted');
+        return true;
+      } catch {
+        showToast('Could not delete that gift right now');
+        return false;
       }
     },
     onExportPoster: exportPoster,
