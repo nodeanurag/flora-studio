@@ -127,5 +127,62 @@ export function mountStudio({
     return grid;
   }
 
+  function renderBouquetTab(root) {
+    const sPres = makeSection('Curated Recipes');
+    addOptionGrid(sPres, PRESETS, {
+      spanFirst: true,
+      center: false,
+      isActive: p => spec.preset === p.id,
+      onPick: p => {
+        const next = createSpecFromPreset(p.id);
+        next.note = spec.note;
+        next.style = spec.style;
+        next.fx = { ...spec.fx };
+        next.letter = { ...(spec.letter || createDefaultLetter()) };
+        Object.assign(spec, next);
+        selectedSlot = 'all';
+        update();
+        onToast(p.name);
+      },
+    });
+    root.append(sPres);
+
+    const sLay = makeSection('Arrangement');
+    addOptionGrid(sLay, Object.values(LAYOUTS), {
+      spanFirst: true,
+      isActive: l => spec.layout === l.id,
+      onPick: l => {
+        spec.preset = 'custom';
+        applyLayoutToSpec(spec, l.id);
+        if (typeof selectedSlot === 'number' && selectedSlot >= spec.slots.length) selectedSlot = 'all';
+        update();
+      },
+    });
+    root.append(sLay);
+
+    const sTh = makeSection('Color Harmony');
+    const stackT = el('div', 'stack');
+    Object.values(COLOR_THEMES).forEach(th => {
+      const b = el('button', `opt-btn theme-row${spec.theme === th.id ? ' is-active' : ''}`);
+      b.type = 'button';
+      b.append(el('span', '', th.name));
+      const strip = el('span', 'swatch-strip');
+      th.swatches.forEach(hex => {
+        const dot = el('span', 'swatch-dot');
+        dot.style.background = hex;
+        strip.append(dot);
+      });
+      b.append(strip);
+      b.addEventListener('click', () => {
+        spec.preset = 'custom';
+        applyThemeToSpec(spec, th.id);
+        update();
+      });
+      stackT.append(b);
+    });
+    sTh.append(stackT);
+    root.append(sTh);
+  }
+
   return {};
 }
