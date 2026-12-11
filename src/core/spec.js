@@ -163,3 +163,41 @@ export const LETTER_RULINGS = {
   grid: { id: 'grid', name: 'Dot Grid' },
 };
 
+export const LETTER_STARTERS = [
+  { id: 'love', name: 'Love Note', to: 'My favorite person,', body: 'I tucked a piece of today into these stems — every bloom here reminded me of the quiet warmth you bring into my world.\n\nNo big occasion needed, just wanted to remind you how deeply you are appreciated and loved.', from: 'Always yours' },
+  { id: 'anniversary', name: 'Anniversary', to: 'Dearest,', body: 'Another turn around the sun beside you, and somehow my favorite moments are still the smallest ones — slow mornings, shared laughs, and building our days side by side.\n\nHere is a small bouquet that never wilts.', from: 'With all my heart' },
+  { id: 'thank-you', name: 'Thank You', to: 'Thank you,', body: 'Words never feel quite spacious enough for genuine kindness, so I folded a letter inside this bouquet instead.\n\nThank you for showing up, for listening, and for making everything lighter just by being there.', from: 'Gratefully' },
+  { id: 'thinking', name: 'Thinking of You', to: 'Hey you,', body: 'This little arrangement popped into my head today and would not leave until I sent it along.\n\nTake a deep breath, let the world slow down for a minute, and keep this close whenever you need a soft moment.', from: 'Thinking of you' },
+];
+
+export function createDefaultLetter() {
+  return {
+    enabled: false,
+    template: 'burgundy-cherries',
+    font: 'script',
+    ink: '#2c1d18',
+    sealColor: '#8c1722',
+    ruling: 'none',
+    envelope: 'kraft',
+    seal: 'heart',
+    monogram: 'A & S',
+    postmark: true,
+    postmarkCity: 'HAND-DELIVERED',
+    headerText: '',
+    footerText: '',
+    lockQuestion: '',
+    lockHash: '',
+    audio: false,
+    to: '',
+    body: '',
+    from: '',
+    photo: '',
+    photoCaption: '',
+  };
+}
+
+export function hashPasscode(answer) {
+  const clean = String(answer || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return clean ? hashString(clean).toString(16) : '';
+}
+
