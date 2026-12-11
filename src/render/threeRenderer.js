@@ -354,5 +354,144 @@ export class ThreeBouquetRenderer {
     this.group.matrixAutoUpdate = false;
     this.scene.add(this.group);
 
+    this.sharedUniforms = {
+      uTime: { value: 0 },
+      uFlowAmp: { value: 1.0 },
+    };
+
+    const injectFlow = (mat, extraFrag) => {
+      mat.onBeforeCompile = shader => {
+        shader.uniforms.uTime = this.sharedUniforms.uTime;
+        shader.uniforms.uFlowAmp = this.sharedUniforms.uFlowAmp;
+        shader.vertexShader =
+          `uniform float uTime, uFlowAmp;\n` +
+          `vec3 floraFlow(vec3 p, float t){\n` +
+          `  return vec3(\n` +
+          `    sin(p.y * 1.9 + t * 0.55) + 0.6 * sin(p.z * 3.1 + p.x * 1.3 + t * 0.37),\n` +
+          `    sin(p.x * 2.2 + t * 0.47 + 1.7) + 0.6 * sin(p.z * 2.7 - t * 0.41 + p.y * 0.9),\n` +
+          `    sin(p.x * 2.9 + p.y * 1.1 + t * 0.43) + 0.6 * sin(p.y * 2.5 - t * 0.52)\n` +
+          `  );\n` +
+          `}\n` +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>\n` +
+            `transformed += (0.024 * floraFlow(transformed, uTime) + 0.006 * floraFlow(transformed * 3.4 + 4.0, uTime * 1.8)) * uFlowAmp;`
+          );
+        if (extraFrag) shader.fragmentShader = extraFrag(shader.fragmentShader);
+      };
+      return mat;
+    };
+
+    this.materials = {
+      velvet: injectFlow(new THREE.MeshPhysicalMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        roughness: 0.56,
+        metalness: 0.02,
+        sheen: 0.85,
+        sheenRoughness: 0.42,
+        sheenColor: new THREE.Color('#ffdce8'),
+        clearcoat: 0.06,
+      })),
+      glass: injectFlow(new THREE.MeshPhysicalMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.34,
+        roughness: 0.08,
+        metalness: 0.08,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        depthWrite: false,
+      })),
+      frost: injectFlow(new THREE.MeshPhysicalMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.74,
+        roughness: 0.58,
+        metalness: 0.02,
+        sheen: 0.65,
+        sheenRoughness: 0.45,
+        sheenColor: new THREE.Color('#ffffff'),
+        depthWrite: true,
+      })),
+      crystal: injectFlow(new THREE.MeshPhysicalMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        flatShading: true,
+        roughness: 0.22,
+        metalness: 0.14,
+        iridescence: 0.45,
+        clearcoat: 0.65,
+      })),
+      crystalFrost: injectFlow(new THREE.MeshPhysicalMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        flatShading: true,
+        transparent: true,
+        opacity: 0.66,
+        roughness: 0.35,
+        metalness: 0.08,
+        depthWrite: true,
+      })),
+      crystalGlass: injectFlow(new THREE.MeshPhysicalMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        flatShading: true,
+        transparent: true,
+        opacity: 0.42,
+        roughness: 0.12,
+        metalness: 0.15,
+        depthWrite: false,
+      })),
+      paperWash: injectFlow(new THREE.MeshLambertMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+      }), fs => fs.replace(
+        '#include <opaque_fragment>',
+        `vec3 paperCream = vec3(0.955, 0.925, 0.875);\n` +
+        `outgoingLight = mix(paperCream, outgoingLight * 0.92 + 0.10, 0.78);\n` +
+        `#include <opaque_fragment>`
+      )),
+      paperGlass: injectFlow(new THREE.MeshLambertMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+      })),
+      paperInk: injectFlow(new THREE.LineBasicMaterial({
+        color: '#2d221e',
+        transparent: true,
+        opacity: 0.45,
+      })),
+      wireMask: injectFlow(new THREE.MeshBasicMaterial({
+        color: '#040914',
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
+      })),
+      wireLine: injectFlow(new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.88,
+      })),
+      leadLine: injectFlow(new THREE.LineBasicMaterial({
+        color: '#0e0b14',
+        transparent: true,
+        opacity: 0.82,
+      })),
+    };
+
+    this.composer = new EffectComposer(this.renderer);
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.55, 0.72);
+    this.outputPass = new OutputPass();
+    this.composer.addPass(this.renderPass);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(this.outputPass);
+
   }
 }
