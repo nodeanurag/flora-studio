@@ -255,4 +255,54 @@ const STICKERS = {
       <text x="-18" y="25" font-family="Georgia,serif" font-size="10" fill="#fdf3ea">25</text>
       <text x="18" y="25" text-anchor="end" font-family="Georgia,serif" font-size="6.5" letter-spacing="1" fill="#fdf3ea">POSTE</text>`;
   },
+  tape: st => {
+    const c = st.c || '#e8dcc4';
+    const pts = [];
+    for (let i = 0; i <= 7; i++) pts.push(`${-56 - (i % 2 ? 3 : 0)} ${-14 + i * 4}`);
+    for (let i = 7; i >= 0; i--) pts.push(`${56 + (i % 2 ? 3 : 0)} ${-14 + i * 4}`);
+    return `<polygon points="${pts.join(' ')}" fill="${c}" opacity="0.72"/>
+      <rect x="-54" y="-9" width="108" height="3" fill="#ffffff" opacity="0.22"/>`;
+  },
+  label: st => {
+    const lines = st.lines || ['I love you'];
+    const fs = st.fs || 18;
+    const bg = st.bg || '#c2a684', fg = st.fg || '#1e140e';
+    let o = '';
+    lines.forEach((ln, i) => {
+      const w = Math.max(40, ln.length * fs * 0.52 + 18);
+      const y = i * (fs + 9) - (lines.length - 1) * (fs + 9) / 2;
+      const x = -w / 2 + (i % 2 ? 10 : -6);
+      o += `<rect x="${r1(x)}" y="${r1(y - fs * 0.62)}" width="${r1(w)}" height="${fs + 6}" fill="${bg}"/>` +
+        `<text x="${r1(x + w / 2)}" y="${r1(y + fs * 0.4)}" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="${fs}" fill="${fg}">${escXml(ln)}</text>`;
+    });
+    return o;
+  },
+  favTitle: () => `<text x="-46" y="-34" font-family="Georgia,'Times New Roman',serif" font-size="25" fill="#1f1a17">you are my</text>
+    <text x="0" y="16" text-anchor="middle" font-family="'Playfair Display',Georgia,serif" font-size="60" fill="#1f1a17">favorite</text>
+    <text x="34" y="52" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="34" fill="#1f1a17">person</text>`,
+  kittens: () => `<g transform="translate(-69 -60) scale(1.5)">
+    <ellipse cx="36" cy="56" rx="22" ry="16" fill="#7c7d82"/><circle cx="32" cy="34" r="14" fill="#8b8c92"/>
+    <path d="M24 30 L30 34 M24 37 L29 37" stroke="#5f6066" stroke-width="1.2"/>
+    <polygon points="20,26 19,12 29,21" fill="#7c7d82"/><polygon points="36,21 43,12 45,26" fill="#7c7d82"/>
+    <ellipse cx="58" cy="57" rx="20" ry="15" fill="#df9954"/><circle cx="57" cy="37" r="13" fill="#e6a663"/>
+    <path d="M50 27 L52 31 M57 25 L57 30 M64 27 L62 31" stroke="#c97c35" stroke-width="1.6" stroke-linecap="round"/>
+    <polygon points="46,28 47,15 54,24" fill="#df9954"/><polygon points="61,24 68,15 69,28" fill="#df9954"/>
+    <path d="M26 35 Q28 33 30 35 M35 35 Q37 33 39 35" stroke="#1e1c20" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M51 38 Q53 36 55 38 M59 38 Q61 36 63 38" stroke="#2c1d18" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M40 48 Q48 54 56 47" fill="none" stroke="#616168" stroke-width="5" stroke-linecap="round"/></g>`,
 };
+
+const NO_OUTLINE = new Set(['pin', 'clip', 'seal', 'watch', 'stamp', 'label', 'fern', 'lily', 'sakura', 'babys', 'roseSprig', 'moon']);
+const FLAT = new Set(['tape', 'thumbHeart']);
+
+function stickerMarkup(st, C, ctx) {
+  const art = STICKERS[st.k]?.(st, ctx);
+  if (!art) return '';
+  const tr = `translate(${st.x} ${st.y}) rotate(${st.r || 0}) scale(${st.s || 1})`;
+  if (FLAT.has(st.k)) return `<g transform="${tr}">${art}</g>`;
+  const filter = NO_OUTLINE.has(st.k) ? 'drop' : 'stk';
+  return `<g filter="url(#${C.u}-${filter})"><g transform="${tr}">${art}</g></g>`;
+}
+
+/* ---------- Under/over layers ---------- */
+
