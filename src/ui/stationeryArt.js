@@ -37,3 +37,42 @@ function starD(r, ri = r * 0.46) {
   return `M${pts.join('L')}Z`;
 }
 
+/* Torn edge: a slow wave plus fibre jitter and the occasional inward bite. */
+function tornD(x, y, w, h, rand, amp = 6, step = 8) {
+  const pts = [];
+  const side = (x0, y0, x1, y1, nx, ny) => {
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const n = Math.max(3, Math.round(len / step));
+    const ph = rand() * 6.283;
+    const fr = 1.5 + rand() * 2.5;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      let j = amp * (0.45 * Math.sin(t * fr * 6.283 + ph) + 0.55 * (rand() * 2 - 1));
+      if (rand() < 0.07) j -= amp * 1.1;
+      pts.push(`${r1(x0 + (x1 - x0) * t + nx * j)} ${r1(y0 + (y1 - y0) * t + ny * j)}`);
+    }
+  };
+  side(x, y, x + w, y, 0, -1);
+  side(x + w, y, x + w, y + h, 1, 0);
+  side(x + w, y + h, x, y + h, 0, 1);
+  side(x, y + h, x, y, -1, 0);
+  return `M${pts.join('L')}Z`;
+}
+
+/* Returns attrs => markup so random edges are generated once and reused for fill and clip. */
+function shapeEls(edge, x, y, w, h, rand) {
+  if (edge === 'torn') { const d = tornD(x, y, w, h, rand, 6, 8); return a => `<path d="${d}" ${a}/>`; }
+  if (edge === 'deckle') { const d = tornD(x, y, w, h, rand, 2.2, 5); return a => `<path d="${d}" ${a}/>`; }
+  if (edge === 'feather') { const d = tornD(x, y, w, h, rand, 4, 6); return a => `<path d="${d}" ${a}/>`; }
+  if (edge === 'rounded') return a => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" ${a}/>`;
+  if (edge === 'stamp') {
+    const c = [];
+    const R = 6, gap = 18;
+    for (let px = x + gap / 2; px < x + w; px += gap) c.push([px, y], [px, y + h]);
+    for (let py = y + gap / 2; py < y + h; py += gap) c.push([x, py], [x + w, py]);
+    return a => `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${a}/>` +
+      c.map(([cx, cy]) => `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${R}" ${a}/>`).join('');
+  }
+  return a => `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${a}/>`;
+}
+
