@@ -179,3 +179,35 @@ function emitDahlia(fr, L, P, rng, em) {
   em.center('dahlia');
 }
 
+function emitAnemone(fr, L, P, rng, em) {
+  const { rnd } = rng;
+  const base = rnd(0, TAU);
+  const mid = mix3(P.primary, P.rim, 0.65);
+  const backCol = shiftColor(P.primary, 0.80);
+  const style = {
+    hairBase: mix3(P.primary, P.rim, 0.7), hairTip: P.rim, hairScale: 0.7,
+    color: (u, _v, _av, front) => {
+      let c = mix3(P.primary, mid, smooth(0.08, 0.48, u));
+      c = mix3(c, P.rim, smooth(0.82, 1, u) * 0.65);
+      if (!front) c = mix3(c, backCol, 0.25);
+      return c;
+    },
+  };
+  for (let k = 0; k < 2; k++) {
+    for (let i = 0; i < 5; i++) {
+      em.petal({
+        L: L * (k ? 0.92 : 1.0), W: L * 0.44, az: base + i * TAU / 5 + (k ? TAU / 10 : 0) + rnd(-0.08, 0.08),
+        r0: k ? 0.06 : 0.08, p1: 0.54, p2: 0.44, keel: 0.02,
+        phi0: k ? 0.68 : 0.88, a1: 0.44, a2: 0.16,
+        tw: rnd(-0.14, 0.14), bend: 0, k: -0.22, ruf: 0.15, fr: 14, ph: rnd(0, TAU),
+      }, style, 1850, 90, em.coarse ? 5 : 13, em.coarse ? 3 : 7);
+    }
+  }
+  em.center('anemone');
+  em.stamens(L * 0.68, em.mesh ? 12 : 18, false, {
+    spread: [0.34, 0.50], lenScale: 0.68, filPts: 50, tipPts: 70,
+    filA: P.accent, filB: [0.98, 0.84, 0.28],
+    antA: [0.96, 0.72, 0.12], antB: [1.0, 0.96, 0.48], antherL: 0.038, antherR: 0.020,
+  });
+}
+
