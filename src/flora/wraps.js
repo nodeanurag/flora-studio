@@ -364,3 +364,56 @@ export function buildRibbon(waist, ribbonId, ribbonHex, coverScale, rng, outPts,
   }
 }
 
+export function buildCover(waist, coverId, wrapTintHex, wrapInnerHex, coverScale, flowerPtsList, rng, outPts, outHair) {
+  const recipe = getCoverRecipe(coverId, wrapTintHex, wrapInnerHex, coverScale);
+  if (!recipe) return;
+  const { rand, rnd } = rng;
+  const envAt = buildRadialEnvelope(flowerPtsList);
+
+  if (recipe.type === 'vessel') {
+    const pt = [0, 0, 0];
+    const totalPts = recipe.kind === 'glass-vase' ? 14000 : 16500;
+    for (let i = 0; i < totalPts; i++) {
+      const s = rand(), az = rand() * TAU;
+      const c = evalVesselPoint(recipe, s, az, waist, pt);
+      const ca = Math.cos(az), sa = Math.sin(az);
+      let sh;
+      if (recipe.kind === 'glass-vase') {
+        const spec = Math.pow(Math.max(0, Math.cos(az - 0.85)), 5) + 0.55 * Math.pow(Math.max(0, Math.cos(az + 2.1)), 5);
+        const rim = smooth(0.90, 1.0, s) + smooth(0.06, 0.0, s) * 0.9 + smooth(0.52, 0.56, s) * (1 - smooth(0.56, 0.62, s)) * 0.7;
+        sh = (0.22 + 0.65 * spec + 0.55 * rim) * rnd(0.86, 1.14);
+      } else {
+        sh = (0.48 + 0.64 * lightAt(ca, 0.15, sa)) * rnd(0.90, 1.10);
+      }
+      put(outPts, pt[0], pt[1], pt[2], Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+    }
+
+    // Water meniscus & lip/base highlights for Crystal Vase; lip chamfer ring for Ceramic Vase
+    if (recipe.kind === 'glass-vase') {
+      const sc = recipe.scale;
+      const rings = [
+        { y: -1.84, rMax: 0.43 * sc, count: 2200, col: [0.92, 0.97, 1.0], fill: true },
+        { y: -0.92, rMax: 0.355 * sc, count: 2400, col: [0.76, 0.93, 1.0], fill: true },
+        { y: -0.30, rMax: 0.355 * sc, count: 2000, col: [1.0, 1.0, 1.0], fill: false },
+      ];
+      rings.forEach(rg => {
+        for (let i = 0; i < rg.count; i++) {
+          const az = rand() * TAU;
+          const rr = rg.fill ? rg.rMax * Math.sqrt(rand()) : rg.rMax * rnd(0.97, 1.01);
+          const bri = (rg.fill ? 0.38 + 0.42 * (rr / rg.rMax) ** 2 : 0.88) * rnd(0.9, 1.1);
+          put(outPts, waist[0] + Math.cos(az) * rr, rg.y + rnd(-0.006, 0.006), waist[2] + Math.sin(az) * rr, Math.min(1, rg.col[0] * bri), Math.min(1, rg.col[1] * bri), Math.min(1, rg.col[2] * bri), 0, 0, 0, rand(), 0);
+        }
+      });
+      for (let i = 0; i < 48; i++) {
+        const az = (i % 2 === 0 ? 0.85 : -2.1) + rnd(-0.35, 0.35);
+        const s0 = rand() * 0.72, len = rnd(0.20, 0.45);
+        evalVesselPoint(recipe, s0, az, waist, pt);
+        const seed = rand();
+        put(outHair, pt[0], pt[1], pt[2], 0.75, 0.90, 1.0, 0, len, 0, seed, 0);
+        put(outHair, pt[0], pt[1], pt[2], 1, 1, 1, 0, len, 0, seed, 1);
+      }
+    }
+    return;
+  }
+
+}
