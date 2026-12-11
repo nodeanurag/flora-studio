@@ -31,3 +31,59 @@ void main() {
 
 const FS = `precision mediump float; varying vec4 vC; void main() { gl_FragColor = vC; }`;
 
+export class PointLineRenderer {
+  constructor(canvas) {
+    this.cv = canvas;
+    this.gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+    if (!this.gl) throw new Error('WebGL unavailable');
+    const gl = this.gl;
+
+    const compile = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+
+    this.prog = gl.createProgram();
+    gl.attachShader(this.prog, compile(gl.VERTEX_SHADER, VS));
+    gl.attachShader(this.prog, compile(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(this.prog);
+    gl.useProgram(this.prog);
+
+    this.loc = {};
+    for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) this.loc[n] = gl.getAttribLocation(this.prog, n);
+    this.U = {};
+    for (const n of ['uR', 'uT', 'uF', 'uXOff', 'uYOff', 'uYShift', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair']) {
+      this.U[n] = gl.getUniformLocation(this.prog, n);
+    }
+
+    this.gpu = { slots: [], stems: null, fillers: null, ribbon: null, wrap: null, conn: null };
+    this.resize();
+  }
+
+  _makeBuf(f32) {
+    if (!f32 || f32.length === 0) return null;
+    const gl = this.gl;
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, f32, gl.STATIC_DRAW);
+    return { b, n: f32.length / 11 };
+  }
+
+  _freeBuf(entry) {
+    if (entry && entry.b) this.gl.deleteBuffer(entry.b);
+  }
+
+  _bind(entry) {
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, entry.b);
+    const S = 44;
+    gl.enableVertexAttribArray(this.loc.aPos); gl.vertexAttribPointer(this.loc.aPos, 3, gl.FLOAT, false, S, 0);
+    gl.enableVertexAttribArray(this.loc.aCol); gl.vertexAttribPointer(this.loc.aCol, 3, gl.FLOAT, false, S, 12);
+    gl.enableVertexAttribArray(this.loc.aVec); gl.vertexAttribPointer(this.loc.aVec, 3, gl.FLOAT, false, S, 24);
+    gl.enableVertexAttribArray(this.loc.aSF); gl.vertexAttribPointer(this.loc.aSF, 2, gl.FLOAT, false, S, 36);
+  }
+
+}
