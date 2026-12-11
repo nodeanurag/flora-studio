@@ -50,5 +50,35 @@ export function mountStudio({
   }
 
   // Buttons hold a .pill-lbl span plus a <kbd> hint; only the label text changes.
+  function setPillLabel(btn, label, narrowLabel = null) {
+    const lbl = btn.querySelector('.pill-lbl');
+    const textValue = narrowLabel ?? label;
+    if (lbl) lbl.textContent = textValue;
+    else btn.textContent = textValue;
+  }
+
+  function syncTransport() {
+    const hasCover = spec.cover !== 'none';
+    const narrow = isNarrow();
+    btnCoverToggle.classList.toggle('is-active', hasCover);
+    btnCoverToggle.setAttribute('aria-pressed', String(hasCover));
+    btnTurn.classList.toggle('is-active', viewport.state.autoSpin);
+    btnTurn.setAttribute('aria-pressed', String(viewport.state.autoSpin));
+    setPillLabel(btnPause, viewport.state.paused ? 'Play' : 'Pause');
+    btnPause.classList.toggle('is-active', viewport.state.paused);
+    setPillLabel(document.getElementById('btnCopyPng'), 'Copy PNG', narrow ? 'PNG' : null);
+    noteOverlay.textContent = spec.note ? spec.note : '';
+  }
+
+  function update(syncUrl = true) {
+    if (spec.cover !== 'none') lastCover = spec.cover;
+    onChange(spec);
+    if (syncUrl) {
+      scheduleDraftSave(spec);
+    }
+    syncTransport();
+    renderTabBody();
+  }
+
   return {};
 }
