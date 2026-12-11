@@ -142,4 +142,34 @@ export function addPetal(fr, o, style, nPts, nHair, rng, outPts, outHair, outSam
     put(outPts, wx, wy, wz, r, g, b, 0, 0, 0, rand(), 0);
     if (outSamples && i % step === 0) outSamples.push([wx, wy, wz]);
   }
+
+  const hScale = style.hairScale ?? 1;
+  const hBase = style.hairBase || [0.97, 0.85, 0.90];
+  const hTip = style.hairTip || [1, 0.97, 0.98];
+  const Q = [0, 0, 0];
+  for (let i = 0; i < nHair; i++) {
+    const u = 0.06 + 0.94 * Math.pow(rand(), 0.8);
+    const v = rand() < 0.5 ? -1 : 1;
+    S.posInto(u, v, P);
+    S.posInto(Math.min(1.02, u + 0.03 * rnd(-1, 2)), v * 1.3, Q);
+    let dx = Q[0] - P[0], dy = Q[1] - P[1], dz = Q[2] - P[2];
+    const dl = Math.hypot(dx, dy, dz) || 1;
+    dx = dx / dl + rnd(-0.45, 0.45);
+    dy = dy / dl + rnd(-0.45, 0.45);
+    dz = dz / dl + rnd(-0.45, 0.45);
+    const dl2 = Math.hypot(dx, dy, dz) || 1;
+    const len = o.L * rnd(0.025, 0.070) * (rand() < 0.08 ? 2.0 : 1) * hScale / dl2;
+    dx *= len; dy *= len; dz *= len;
+
+    const wx = center[0] + X[0] * P[0] + Y[0] * P[1] + Z[0] * P[2];
+    const wy = center[1] + X[1] * P[0] + Y[1] * P[1] + Z[1] * P[2];
+    const wz = center[2] + X[2] * P[0] + Y[2] * P[1] + Z[2] * P[2];
+    const vx = X[0] * dx + Y[0] * dy + Z[0] * dz;
+    const vy = X[1] * dx + Y[1] * dy + Z[1] * dz;
+    const vz = X[2] * dx + Y[2] * dy + Z[2] * dz;
+    const seed = rand();
+    put(outHair, wx, wy, wz, hBase[0], hBase[1], hBase[2], vx, vy, vz, seed, 0);
+    put(outHair, wx, wy, wz, hTip[0], hTip[1], hTip[2], vx, vy, vz, seed, 1);
+  }
 }
+
