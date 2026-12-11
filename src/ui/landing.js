@@ -221,4 +221,76 @@ export function mountLandingPage({ rootEl, spec, onSelectPreset, onEnterStudio, 
     </footer>
   `;
 
+  const switcherEl = rootEl.querySelector('.preset-switcher');
+  HERO_PRESETS.forEach(pid => {
+    const p = PRESETS.find(pr => pr.id === pid);
+    if (!p) return;
+    const sample = createSpecFromPreset(pid);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `preset-pill${spec.preset === pid ? ' is-active' : ''}`;
+    btn.setAttribute('aria-pressed', String(spec.preset === pid));
+    const dots = document.createElement('span');
+    dots.className = 'preset-pill-dots';
+    sample.slots.slice(0, 3).forEach(s => {
+      const d = document.createElement('span');
+      d.style.background = s.primary;
+      dots.append(d);
+    });
+    btn.append(dots, document.createTextNode(p.name));
+    btn.addEventListener('click', () => {
+      switcherEl.querySelectorAll('.preset-pill').forEach(x => { x.classList.remove('is-active'); x.setAttribute('aria-pressed', 'false'); });
+      btn.classList.add('is-active');
+      btn.setAttribute('aria-pressed', 'true');
+      onSelectPreset?.(pid);
+    });
+    switcherEl.append(btn);
+  });
+
+  const herbEl = rootEl.querySelector('.herbarium');
+  const SPECIES_TINTS = { lily: '#e85a7c', peony: '#f29bb5', rose: '#b3123c', iris: '#5b3fc4', dahlia: '#f2742a', anemone: '#f3eff8', orchid: '#d76fd0', tulip: '#ef4b5d', sunflower: '#f5c022' };
+  SPECIES_LIST.forEach((sp, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'herb-row';
+    b.dataset.enterTab = 'flowers';
+    b.innerHTML = `<span class="herb-num">${String(i + 1).padStart(2, '0')}</span><span class="herb-dot" style="--c:${SPECIES_TINTS[sp.id] || '#f3c6d4'}"></span><span class="herb-name"></span><em class="herb-latin"></em><span class="herb-go" aria-hidden="true">&rarr;</span>`;
+    b.querySelector('.herb-name').textContent = sp.name;
+    b.querySelector('.herb-latin').textContent = sp.latin;
+    b.setAttribute('aria-label', `${sp.name}, open the flowers tab`);
+    li.append(b);
+    herbEl.append(li);
+  });
+
+  const chipsEl = rootEl.querySelector('.style-chips');
+  Object.values(STYLES).forEach(st => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'style-chip';
+    b.setAttribute('role', 'listitem');
+    b.dataset.enterStyle = st.id;
+    b.textContent = st.name;
+    chipsEl.append(b);
+  });
+
+  const stripEl = rootEl.querySelector('.thumb-strip');
+  THUMB_IDS.map(resolveTemplate).forEach(tpl => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'thumb-card';
+    b.setAttribute('role', 'listitem');
+    b.title = `Write on ${tpl.name}`;
+    b.innerHTML = `<span class="thumb-art">${buildTemplateThumb(tpl)}</span><span class="thumb-name"></span>`;
+    b.querySelector('.thumb-name').textContent = tpl.name;
+    b.addEventListener('click', () => {
+      if (spec.letter) {
+        spec.letter.template = tpl.id;
+        spec.letter.enabled = true;
+      }
+      onEnterStudio?.({ tab: 'letter' });
+    });
+    stripEl.append(b);
+  });
+
 }
