@@ -141,3 +141,78 @@ function addPetalMesh(acc, fr, o, style, nu, nv, rng, coarse) {
   }
 }
 
+function addTubeMesh(acc, points, radii, sides, colAt, includeWire = true) {
+  const segs = points.length - 1;
+  if (segs < 1) return;
+  const ringStarts = [];
+  for (let i = 0; i <= segs; i++) {
+    const p = points[i];
+    const pPrev = points[Math.max(0, i - 1)];
+    const pNext = points[Math.min(segs, i + 1)];
+    const T = norm([pNext[0] - pPrev[0], pNext[1] - pPrev[1], pNext[2] - pPrev[2]]);
+    let U = cross([0, 0, 1], T);
+    if (Math.hypot(U[0], U[1], U[2]) < 1e-3) U = cross([1, 0, 0], T);
+    U = norm(U);
+    const V = cross(T, U);
+    const r = radii[i];
+    const c = colAt(i / segs);
+    const start = acc.pos.length / 3;
+    ringStarts.push(start);
+    for (let s = 0; s < sides; s++) {
+      const th = (s / sides) * TAU;
+      const ct = Math.cos(th), st = Math.sin(th);
+      const nx = U[0] * ct + V[0] * st;
+      const ny = U[1] * ct + V[1] * st;
+      const nz = U[2] * ct + V[2] * st;
+      pushVert(acc, p[0] + nx * r, p[1] + ny * r, p[2] + nz * r, nx, ny, nz, c[0], c[1], c[2]);
+    }
+  }
+  for (let i = 0; i < segs; i++) {
+    const r0 = ringStarts[i], r1 = ringStarts[i + 1];
+    for (let s = 0; s < sides; s++) {
+      const sn = (s + 1) % sides;
+      acc.idx.push(r0 + s, r1 + s, r0 + sn, r1 + s, r1 + sn, r0 + sn);
+      if (includeWire && s % 2 === 0) {
+        const i0 = (r0 + s) * 3, i1 = (r1 + s) * 3;
+        pushWireSeg(
+          acc,
+          [acc.pos[i0], acc.pos[i0 + 1], acc.pos[i0 + 2]],
+          [acc.pos[i1], acc.pos[i1 + 1], acc.pos[i1 + 2]],
+          [acc.col[i0], acc.col[i0 + 1], acc.col[i0 + 2]],
+          [acc.col[i1], acc.col[i1 + 1], acc.col[i1 + 2]]
+        );
+      }
+    }
+  }
+}
+
+function addEllipsoidMesh(acc, center, axA, axB, axC, ra, rb, rc, col, segU = 6, segV = 5) {
+  const base = acc.pos.length / 3;
+  for (let iu = 0; iu <= segU; iu++) {
+    const phi = (iu / segU) * Math.PI;
+    const sp = Math.sin(phi), cp = Math.cos(phi);
+    for (let iv = 0; iv <= segV; iv++) {
+      const th = (iv / segV) * TAU;
+      const ct = Math.cos(th), st = Math.sin(th);
+      const lx = sp * ct * ra, ly = sp * st * rb, lz = cp * rc;
+      const wx = center[0] + axA[0] * lx + axB[0] * ly + axC[0] * lz;
+      const wy = center[1] + axA[1] * lx + axB[1] * ly + axC[1] * lz;
+      const wz = center[2] + axA[2] * lx + axB[2] * ly + axC[2] * lz;
+      const n = norm([axA[0] * sp * ct + axB[0] * sp * st + axC[0] * cp,
+                      axA[1] * sp * ct + axB[1] * sp * st + axC[1] * cp,
+                      axA[2] * sp * ct + axB[2] * sp * st + axC[2] * cp]);
+      pushVert(acc, wx, wy, wz, n[0], n[1], n[2], col[0], col[1], col[2]);
+    }
+  }
+  const stride = segV + 1;
+  for (let iu = 0; iu < segU; iu++) {
+    for (let iv = 0; iv < segV; iv++) {
+      const a = base + iu * stride + iv;
+      const b = base + (iu + 1) * stride + iv;
+      const c = base + iu * stride + (iv + 1);
+      const d = base + (iu + 1) * stride + (iv + 1);
+      acc.idx.push(a, b, c, b, d, c);
+    }
+  }
+}
+
