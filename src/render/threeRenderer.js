@@ -238,5 +238,32 @@ void main() {
     gl_FragColor = vec4(outCol, 1.0);
     return;
   }
+
+  if (uPrintMode == 1) {
+    // 1: Prussian Cyanotype Sun-Print
+    vec3 prussianDeep = vec3(0.055, 0.228, 0.468);
+    vec3 prussianMid = vec3(0.092, 0.310, 0.575);
+    vec3 paper = mix(prussianDeep, prussianMid, fiber * 0.62 + (fineNoise - 0.5) * 0.08 * uGrain);
+
+    float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+    float deckle = edgeDist + (fiber - 0.5) * 0.012;
+    if (deckle < 0.026) {
+      vec3 ragMargin = vec3(0.935, 0.945, 0.955) - (fiber - 0.5) * 0.03;
+      gl_FragColor = vec4(mix(ragMargin, paper, smoothstep(0.021, 0.026, deckle)), 1.0);
+      return;
+    }
+
+    // UV X-ray translucency: bright cores & edges expose crisp white, mid-petals glow ice-blue
+    float lum = luma(srgb);
+    float uvBlock = clamp(a * (0.46 + 0.56 * lum + 0.42 * edge) + 0.04 * (1.0 - fiber) * a, 0.0, 1.0);
+    vec3 iceBlue = vec3(0.42, 0.66, 0.87);
+    vec3 chalkWhite = vec3(0.94, 0.97, 0.99);
+    vec3 floralTint = uvBlock < 0.58
+      ? mix(paper, iceBlue, smoothstep(0.05, 0.58, uvBlock))
+      : mix(iceBlue, chalkWhite, smoothstep(0.58, 0.98, uvBlock));
+    floralTint = mix(floralTint, chalkWhite, smoothstep(0.28, 0.72, edge) * a * 0.65);
+    gl_FragColor = vec4(floralTint, 1.0);
+    return;
+  }
 }
 `;
