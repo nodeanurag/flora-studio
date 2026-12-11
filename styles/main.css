@@ -1021,11 +1021,13 @@ body.theme-cyan .specimen-tag {
 body.mode-gift #dock,
 body.mode-gift #btnDock,
 body.mode-gift #btnCover,
-body.mode-gift .transport {
+body.mode-gift .transport,
+body.letter-open .transport {
   display: none !important;
 }
 
-body.mode-gift .toast {
+body.mode-gift .toast,
+body.letter-open .toast {
   bottom: 24px;
 }
 
@@ -1122,7 +1124,7 @@ body.mode-gift .toast {
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 132px);
   padding: 4px 4px 4px 16px;
   border-radius: 999px;
   background: var(--surface-elev);
@@ -1485,6 +1487,8 @@ body.mode-gift .mini-envelope {
 }
 
 .letter-edit-btn {
+  height: 34px;
+  padding: 0 13px;
   background: var(--surface);
   border: 1px solid var(--border);
   backdrop-filter: blur(12px);
@@ -3617,7 +3621,8 @@ body.mode-gift .mini-envelope {
     margin: 0;
   }
 
-  body.mode-gift .letter-modal {
+  body.mode-gift .letter-modal,
+  body.letter-open .letter-modal {
     bottom: 16px;
   }
 
@@ -4247,7 +4252,31 @@ body.mode-landing .photo-frame {
     top: 16px;
   }
 
-  .gift-banner { top: 10px; font-size: 11.5px; }
+  .gift-banner {
+    top: 12px;
+    left: 56px;
+    right: 12px;
+    transform: none;
+    max-width: none;
+    height: 36px;
+    padding: 3px 3px 3px 12px;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+
+  .gift-banner .pill-btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
+  .gift-banner-sub {
+    display: none;
+  }
+
+  body.mode-gift.is-preview .stage-hint {
+    top: 58px;
+  }
 
   .turnstile-host.is-interactive {
     right: 50%;

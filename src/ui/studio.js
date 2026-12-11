@@ -26,6 +26,7 @@ export function mountStudio({
   onPreviewGift,
   onOpenLetter,
   onRefreshLetter,
+  onSyncGiftControls,
   onToast,
 }) {
   let activeTab = 'bouquet';
@@ -1104,23 +1105,29 @@ export function mountStudio({
   window.addEventListener('keydown', e => {
     if (document.body.classList.contains('mode-landing')) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    const inGiftPreview = document.body.classList.contains('mode-gift');
+    const inLetterModal = document.body.classList.contains('letter-open');
     const k = e.key.toLowerCase();
     if (e.key === ' ') {
       e.preventDefault();
       const p = viewport.togglePaused();
       syncTransport();
+      onSyncGiftControls?.();
       onToast(p ? 'Paused' : 'Resumed');
-    } else if (k === 'h') {
+    } else if (k === 'h' && !inGiftPreview && !inLetterModal) {
       dockOpen = !dockOpen;
       syncBodyFlags();
-    } else if (k === 'w') {
+    } else if (k === 'w' && !inGiftPreview) {
       btnCoverToggle.click();
     } else if (k === 'a') {
-      btnTurn.click();
+      const on = viewport.toggleAutoSpin();
+      syncTransport();
+      onSyncGiftControls?.();
+      onToast(on ? 'Turntable ON' : 'Turntable OFF');
     } else if (k === 'r') {
       viewport.reset();
       onToast('View reset');
-    } else if (k === 's') {
+    } else if (k === 's' && !inGiftPreview) {
       const keys = Object.keys(STYLES);
       const next = keys[(keys.indexOf(spec.style) + 1) % keys.length];
       spec.style = next;

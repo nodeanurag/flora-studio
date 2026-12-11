@@ -492,6 +492,7 @@ function syncPhotoFrame() {
 }
 
 let giftCornerEl = null;
+let giftCornerAbort = null;
 
 function syncGiftSidebar() {
   const bTurn = document.getElementById('btnGiftTurn');
@@ -506,12 +507,17 @@ function syncGiftSidebar() {
 }
 
 function unmountGiftSidebar() {
+  giftCornerAbort?.abort();
+  giftCornerAbort = null;
   giftCornerEl?.remove();
   giftCornerEl = null;
 }
 
 function mountGiftSidebar() {
   unmountGiftSidebar();
+  giftCornerAbort = new AbortController();
+  const { signal } = giftCornerAbort;
+
   const wrap = document.createElement('div');
   wrap.className = 'gift-corner';
   wrap.setAttribute('data-ui', '');
@@ -567,12 +573,12 @@ function mountGiftSidebar() {
     if (giftCornerEl === wrap && wrap.classList.contains('is-open') && !wrap.contains(e.target)) {
       setOpen(false);
     }
-  });
+  }, { signal });
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && giftCornerEl === wrap && wrap.classList.contains('is-open')) {
       setOpen(false);
     }
-  });
+  }, { signal });
 
   wrap.append(toggle, panel);
   document.body.append(wrap);
@@ -654,7 +660,13 @@ function mountLetterOverlay(giftView) {
       scheduleDraftSave(initialSpec);
       uiApi?.syncLetterFields?.();
     },
-    onToggleOpen: () => uiApi?.refreshTransport?.(),
+    onToggleOpen: opened => {
+      if (!isGiftMode && !previewGift) {
+        if (opened) mountGiftSidebar();
+        else unmountGiftSidebar();
+      }
+      uiApi?.refreshTransport?.();
+    },
     onExportPoster: exportPoster,
     onToast: showToast,
   });
@@ -693,9 +705,10 @@ if (isGiftMode) {
       if (landingEl) landingEl.style.display = 'none';
       window.scrollTo(0, 0);
     }
-    previewGift = true;
-    document.body.classList.add('mode-gift', 'is-preview');
     letterOverlay?.close();
+    previewGift = true;
+    document.body.classList.remove('dock-open');
+    document.body.classList.add('mode-gift', 'is-preview', 'dock-hidden');
     mountLetterOverlay(true);
     mountGiftSidebar();
     giftBannerEl.replaceChildren();
@@ -706,7 +719,10 @@ if (isGiftMode) {
     dot.setAttribute('aria-hidden', 'true');
     const strong = document.createElement('strong');
     strong.textContent = 'Preview';
-    msg.append(dot, strong, document.createTextNode(' This is what your recipient sees'));
+    const sub = document.createElement('span');
+    sub.className = 'gift-banner-sub';
+    sub.textContent = 'This is what your recipient sees';
+    msg.append(dot, strong, sub);
     const ex = document.createElement('button');
     ex.type = 'button';
     ex.className = 'pill-btn is-primary';
@@ -838,6 +854,7 @@ if (isGiftMode) {
       letterOverlay?.refresh();
       syncPhotoFrame();
     },
+    onSyncGiftControls: syncGiftSidebar,
     onToast: showToast,
   });
 
