@@ -67,3 +67,35 @@ export function shiftColor(rgb, mul, add = 0) {
     clamp(rgb[2] * mul + add),
   ];
 }
+
+const LIGHT1 = norm([-0.32, 0.62, 0.72]);
+const LIGHT2 = norm([0.35, 0.55, -0.75]);
+
+export function lightAt(nx, ny, nz) {
+  const d1 = Math.max(0, nx * LIGHT1[0] + ny * LIGHT1[1] + nz * LIGHT1[2]);
+  const d2 = Math.max(0, nx * LIGHT2[0] + ny * LIGHT2[1] + nz * LIGHT2[2]);
+  const up = Math.max(0, ny);
+  const v = d1 * 0.74 + d2 * 0.60 + up * 0.20;
+  return v > 1.12 ? 1.12 : v;
+}
+
+export function frame(center, axis) {
+  const Z = norm(axis);
+  let X = cross([0, 1, 0], Z);
+  if (Math.hypot(X[0], X[1], X[2]) < 1e-3) X = [1, 0, 0];
+  X = norm(X);
+  const Y = cross(Z, X);
+  return {
+    X, Y, Z, center,
+    pt: p => [
+      center[0] + X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2],
+      center[1] + X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2],
+      center[2] + X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2],
+    ],
+    dir: p => [
+      X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2],
+      X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2],
+      X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2],
+    ],
+  };
+}
