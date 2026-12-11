@@ -2,7 +2,7 @@
 
 Build a 3D bouquet in your browser, write a letter to go with it, and send both as a single link.
 
-Flora Studio is a static web app. It uses plain ES modules and a vendored copy of Three.js. There is no build step, no backend, no account, and no database. Everything you make lives in the share link itself. The only outside calls are Google Fonts, an anonymous visit counter, and (once you turn it on) Cloudflare Web Analytics, all described under [Privacy](#privacy). It's set up to deploy on Cloudflare Workers.
+Flora Studio is a static web app. It uses plain ES modules and a vendored copy of Three.js. There is no build step, no account, and no database. Everything you make fits in the share link itself. A small Cloudflare Worker can also save gifts so the links you send are short (see [How sharing works](#how-sharing-works)). The only other outside calls are Google Fonts, an anonymous visit counter, and (once you turn it on) Cloudflare Web Analytics, all described under [Privacy](#privacy).
 
 Built by [@anuragdotdev](https://x.com/anuragdotdev). If you enjoy it, you can [buy me a coffee](https://buymeacoffee.com/anurag.dev).
 
@@ -39,7 +39,7 @@ Built by [@anuragdotdev](https://x.com/anuragdotdev). If you enjoy it, you can [
 
 **Drafts.** The studio saves your work in the browser as you go. Close the tab, come back later, and pick up where you left off.
 
-**Visit count.** A small badge at the top of the landing page shows the total number of visits next to a link to [@anuragdotdev](https://x.com/anuragdotdev) on X.
+**Visit count.** A small pill at the top of the landing page shows the total number of visits next to a link to [@anuragdotdev](https://x.com/anuragdotdev) on X.
 
 ## Screenshots
 
@@ -57,32 +57,48 @@ Built by [@anuragdotdev](https://x.com/anuragdotdev). If you enjoy it, you can [
 
 ## How sharing works
 
-Click **Copy gift link** in the studio. Flora Studio turns your bouquet into a compact JSON object, compresses it with the browser's built-in `CompressionStream('deflate-raw')`, encodes it as URL-safe base64, and puts it in the URL hash:
+Click **Copy gift link** in the studio. Flora Studio packs your bouquet into a compact array, compresses it with the browser's built-in `CompressionStream('deflate-raw')`, and encodes it as URL-safe base64. That is the **long link**:
 
 ```text
-https://your-site.example/#g=<compressed bouquet and letter>~<photo>
+https://your-site.example/#g2=<compressed bouquet and letter>~<photo>
 ```
 
-- The part after `#` is never sent to the web server. The server only ever sees a request for the page.
+The app then asks the site's Worker to save that text and copies a **short link** instead:
+
+```text
+https://your-site.example/g/Ab3dE6gH
+```
+
+- A short link's ID is a hash of the gift, so copying the same gift twice gives the same link. Opening it loads the gift from the Worker and shows it exactly like the long link.
+- If short links are unavailable (no storage set up, rate limit reached, or you're offline), the app copies the long link and says so. Long links never need the server: the part after `#` is not sent to it.
 - If you added a photo, it comes after a `~`. The photo is resized and re-encoded in the browser (WebP, with a JPEG fallback) to about 40 KB or less.
 - Every shared link opens **view-only**. The recipient sees the bouquet, the letter, and the photo, with play, pause, and turntable controls. They never see the editor.
-- Older link formats (`#g0=` and `#b=`) still open, also view-only.
+- Older link formats (`#g=`, `#g0=`, and `#b=`) still open, also view-only.
 - While you edit, the address bar stays at `#studio`. Copying the URL from the address bar never shares an editable bouquet. Your draft is stored separately in `localStorage` under `flora-studio:draft:v1`.
 - **Preview gift** in the studio shows you exactly what the recipient will see, with a banner to return to editing.
 
-**Link length.** A bouquet with a letter is usually a few hundred to a couple of thousand characters. A photo adds up to about 55,000 characters. Browsers handle URLs that long, but some chat apps, email clients, and URL shorteners cut long links. If a link with a photo gets cut off, send it through a different app or remove the photo.
+**Link length.** A short link is about 55 characters on the `workers.dev` address, whatever the gift holds. The `#g2=` long link leaves out default values and uses short codes for flowers, wraps, and styles, so it is much shorter than the old `#g=` format:
+
+| Gift | Old `#g=` | New `#g2=` |
+| --- | --- | --- |
+| Preset bouquet, no letter | ~820 characters | ~90 |
+| Short letter | ~980 | ~370 |
+| 1,500-character letter | ~1,870 | ~1,210 |
+| Photo attached | ~51,700 | ~51,100 |
+
+Long letters and photos are mostly text and image data, which can't shrink much. Some chat apps and email clients cut very long links, which is what short links avoid.
 
 ## Privacy
 
-- Flora Studio has no server-side code. Nothing you type or upload is sent anywhere by the app.
+- Nothing you type or upload is sent anywhere until you click **Copy gift link**.
+- **Short links store your gift on the server.** When you copy a gift link, the full gift (bouquet, letter, seal question hash, and photo, if any) is sent to this site's Cloudflare Worker and saved in Cloudflare Workers KV under the short link's ID. It is kept **with no expiry**, and there is no way to delete it from the app. Anyone with the short link can open it. The Worker stores no name, account, or cookie with it. To keep a gift off the server, use a deployment without the `GIFTS` storage; the app then copies the long link, which lives only in the URL.
 - **Visit counter.** Each page load sends one request to [Abacus](https://abacus.jasoncameron.dev), a free counter API. The request carries no cookies, no referrer, and none of your bouquet, letter, or photo. Like any web request, it reveals your IP address to that service. A browser tab is counted once per session, and visits from `localhost` are never counted. If the service is down, the count is simply hidden.
 - Drafts live only in your browser's `localStorage`. Clearing site data deletes them.
-- Photos are processed on your device. The only copy that leaves it is the compressed one inside the link you choose to send.
+- Photos are processed on your device. The only copy that leaves it is the compressed one inside the gift you choose to send.
 - Anyone who has the link can see everything in it, including the photo. Treat a gift link like the message itself.
-- The seal question is a playful lock, not encryption. The answer is stored as a hash in the link, and the letter's content is in the link too. Do not use it to protect secrets.
-- **Cloudflare Web Analytics**, once you turn it on, records anonymous page views. It uses no cookies and no fingerprinting, and it never sees what's inside a gift link: the part after `#` is not sent to any server.
+- The seal question is a playful lock, not encryption. The answer is stored as a hash in the gift, and the letter's content is in the gift too. Do not use it to protect secrets.
+- **Cloudflare Web Analytics**, once you turn it on, records anonymous page views. It uses no cookies and no fingerprinting, and it never sees what's inside a long gift link: the part after `#` is not sent to any server.
 - The page loads Google Fonts. There are no other analytics, ads, or trackers.
-
 ## Running locally
 
 Browsers only load ES modules over HTTP, so open the folder through a local server, not as a `file://` path.
@@ -101,9 +117,11 @@ Then open:
 | --- | --- |
 | `http://localhost:4173/` | Landing page |
 | `http://localhost:4173/#studio` | Studio, with the **Bouquet**, **Flowers**, **Wrap**, **Style**, and **Letter** tabs |
-| `http://localhost:4173/#g=...` | A gift link, view-only |
+| `http://localhost:4173/#g2=...` | A long gift link, view-only |
 
 There is nothing to install and nothing to build. Edit a file and reload.
+
+A plain static server has no Worker, so **Copy gift link** copies the long link and `/g/...` short links don't open.
 
 To test the exact production build, with Cloudflare's headers and redirects, run `npm run preview`. It needs Node.js 18 or newer; see [Deploying](#deploying).
 
@@ -158,7 +176,8 @@ flora-studio/
 ├── styles/main.css               # Themes, landing, studio dock, letters, gift view
 ├── assets/
 │   ├── favicon.svg
-│   └── og-image.jpg              # 1200×630 social preview image
+│   ├── og-image.jpg              # 1200×630 social preview image
+│   └── stickers/                 # Outline flower and letter stickers for the landing page
 ├── src/
 │   ├── main.js                   # Entry point, hash routing, gift view, animation loop
 │   ├── core/
@@ -169,14 +188,15 @@ flora-studio/
 │   │   └── math.js               # Shared math helpers
 │   ├── flora/                    # Parametric petals, species, wraps, vases, mesh builders
 │   ├── render/                   # Point-Line shaders, Three.js styles, ASCII, orbit viewport
-│   ├── ui/                       # Landing, studio dock, letter templates, stationery art, overlays
+│   ├── ui/                       # Landing, stickers, studio dock, letter templates, stationery art, overlays
 │   └── vendor/three/             # Three.js 0.187.0 runtime files and their MIT license
+├── worker/index.js               # Cloudflare Worker: short gift links (/api/gift, /g/:id)
 ├── 404.html                      # Not-found page
 ├── robots.txt
 ├── _headers                      # Cloudflare security and cache headers (CSP hash filled in at build)
 ├── _redirects                    # /studio → /#studio
 ├── scripts/build.mjs             # Copies runtime files into dist/ and checks them (no dependencies)
-├── wrangler.toml                 # Cloudflare Workers settings (serves dist/)
+├── wrangler.toml                 # Cloudflare Workers settings (dist/ assets, Worker, KV, rate limit)
 ├── package.json                  # npm run build / preview / deploy
 ├── docs/screenshots/             # Images used in this README (not deployed)
 ├── .github/workflows/
@@ -188,7 +208,7 @@ flora-studio/
 
 ## Deploying
 
-Flora Studio deploys to **Cloudflare Workers** as a static-assets Worker. There is no server code. The repository has no runtime dependencies. `npm run build` runs a small Node script, `scripts/build.mjs`, that copies only the files the browser needs into `dist/`:
+Flora Studio deploys to **Cloudflare Workers**: static files from `dist/`, plus `worker/index.js`, which only handles short gift links (`/api/*` and `/g/*`). Wrangler uploads the Worker script as it is. The repository has no runtime dependencies. `npm run build` runs a small Node script, `scripts/build.mjs`, that copies only the files the browser needs into `dist/`:
 
 - `index.html`, `404.html`, `robots.txt`
 - `assets/`, `src/`, `styles/`
@@ -203,7 +223,7 @@ The build also checks a few things and stops with an error if one fails:
 - The Content Security Policy hash matches that import map. The build writes the hash itself, so editing the import map never breaks the site.
 - No file is over Cloudflare's 25 MiB limit.
 
-`wrangler.toml` tells Cloudflare to serve `dist/` and to answer unknown paths with `404.html`.
+`wrangler.toml` tells Cloudflare to serve `dist/`, to answer unknown paths with `404.html`, and to run the Worker only for `/api/*` and `/g/*`.
 
 ### Option A: Connect your Git repository (recommended)
 
@@ -236,6 +256,35 @@ npm run preview        # builds dist/ and serves it with Cloudflare's local runt
 
 This applies the same headers, CSP, `/studio` redirect, and 404 page as production. On Windows, if it stops with "access violation in the runtime", install the latest [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) and try again.
 
+### Turn on short gift links
+
+Short links need a Workers KV namespace bound to the Worker as `GIFTS`. Until you add it, the Worker answers `503` for `/api/gift` and the app copies long links. Everything else works without it.
+
+**In the dashboard (works with Option A):**
+
+1. Open **Storage & Databases → Workers KV → Create instance**. Name it `GIFTS` (any name works) and create it.
+2. Copy its **ID** from the KV list.
+3. In `wrangler.toml`, uncomment the `[[kv_namespaces]]` block and paste the ID:
+
+   ```toml
+   [[kv_namespaces]]
+   binding = "GIFTS"
+   id = "your-namespace-id"
+   ```
+
+4. Commit and push, or run `npm run deploy`. The deploy log lists `env.GIFTS (KV Namespace)` among the bindings.
+
+**From the command line:**
+
+```bash
+npx wrangler kv namespace create GIFTS   # prints the id to paste into wrangler.toml
+```
+
+Add the binding to `wrangler.toml` rather than only in the dashboard (**Settings → Bindings**). `wrangler deploy` replaces the Worker's bindings with what the file lists, so a dashboard-only binding disappears on the next deploy.
+
+Rate limiting needs no setup. `wrangler.toml` declares a `GIFT_LIMITER` binding that lets each IP address save 10 new gifts per minute. Saving a gift that already exists doesn't count. The Worker also rejects requests from other sites, bodies over 64 KB, and anything that isn't a well-formed `#g2=` gift.
+
+To check it after deploying, copy a gift link in the studio. You should get a link like `https://<your-site>/g/Ab3dE6gH`, and the KV namespace should show a new key.
 ### Turn on Cloudflare Web Analytics
 
 Web Analytics is free, uses no cookies, and doesn't fingerprint visitors. How you turn it on depends on the address you use.
@@ -266,18 +315,19 @@ In the Worker, open **Settings → Domains & Routes → Add → Custom domain**.
 | `_redirects` | Sends `/studio` to `/#studio`. |
 | `404.html` | Styled "page not found" page, served for unknown paths. |
 | `robots.txt` | Allows search engines. |
-| `wrangler.toml` | Worker name, the `dist/` assets folder, and 404 handling. |
+| `wrangler.toml` | Worker name and script, the `dist/` assets folder, 404 handling, the `GIFT_LIMITER` rate limit, and the `GIFTS` KV namespace for short links. |
+| `worker/index.js` | Saves and serves short gift links. Every other path is served straight from `dist/`. |
 
 If you add another outside service (fonts, an API, an embed), add its domain to the `Content-Security-Policy` line in `_headers`. Otherwise the browser will block it.
 
 ### Before you go live
 
-- **Preview image URL.** Social sites need a full URL for the preview image. After the first deploy, change `og:image` in `index.html` from `./assets/og-image.jpg` to your real address, for example `https://flora-studio.<your-subdomain>.workers.dev/assets/og-image.jpg` or your custom domain. You can also add `<meta property="og:url" content="https://your-domain/">`.
+- **Preview image URL.** Social sites need a full URL for the preview image. After the first deploy, change `og:image` in `index.html` from `/assets/og-image.jpg` to your real address, for example `https://flora-studio.<your-subdomain>.workers.dev/assets/og-image.jpg` or your custom domain. You can also add `<meta property="og:url" content="https://your-domain/">`.
 - **Visit counter.** The counter uses the namespace `flora-studio-anuragdotdev` and the key `visits`, set at the top of `src/core/visits.js`. It is created on the first real visit. If you fork the project, change the namespace so your visits don't add to someone else's count.
 
 ### Other hosts
 
-Cloudflare Pages and Netlify read the same `_headers` and `_redirects` files. Use `npm run build` as the build command and `dist` as the output directory. Any other static host works too: upload the contents of `dist/`, then set up the headers in that host's own format.
+Cloudflare Pages and Netlify read the same `_headers` and `_redirects` files. Use `npm run build` as the build command and `dist` as the output directory. Any other static host works too: upload the contents of `dist/`, then set up the headers in that host's own format. Without the Worker, short links are off and the app copies long links.
 
 There is also a GitHub Pages workflow in `.github/workflows/deploy-pages.yml`. It only runs when you start it from the **Actions** tab, so it won't run on every push alongside Cloudflare.
 
@@ -287,7 +337,7 @@ Issues and pull requests are welcome.
 
 - Keep it build-free. Code should run straight from the files, using plain ES modules. `scripts/build.mjs` only copies files; it must never transform them.
 - Match the existing style: small modules, no frameworks, no new runtime dependencies.
-- Keep link compatibility. Old gift links should keep opening. If you change the link format, add a new field or prefix instead of changing what an existing one means.
+- Keep link compatibility. Old gift links should keep opening. If you change the link format, add a new field or prefix instead of changing what an existing one means. In `#g2=`, only append to the code tables in `src/core/spec.js`; never reorder them.
 - Test in at least one Chromium browser and one non-Chromium browser, and check the gift view on a narrow screen.
 
 ## Credits and license
