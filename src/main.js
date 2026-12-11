@@ -154,3 +154,74 @@ function renderCurrentRenderer(view) {
   }
 }
 
+function captureCenteredSnapshot(fn) {
+  const view = viewport.step(0, t);
+  const prevX = view.xOff;
+  const prevY = view.yOff;
+  view.xOff = 0;
+  view.yOff = 0;
+  renderCurrentRenderer(view);
+  try {
+    return fn(activeCanvas());
+  } finally {
+    view.xOff = prevX;
+    view.yOff = prevY;
+    renderCurrentRenderer(view);
+  }
+}
+
+async function copyPng() {
+  let blobPromise = null;
+  captureCenteredSnapshot(cv => {
+    if (navigator.clipboard && window.ClipboardItem) {
+      blobPromise = new Promise((resolve, reject) =>
+        cv.toBlob(b => (b ? resolve(b) : reject(new Error('Export failed'))), 'image/png')
+      );
+    }
+  });
+  if (blobPromise) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+      showToast('Copied PNG to clipboard');
+      return;
+    } catch {}
+  }
+  downloadPng();
+}
+
+function downloadPng() {
+  captureCenteredSnapshot(cv => {
+    const a = document.createElement('a');
+    a.download = `bouquet-${initialSpec.style}-${initialSpec.layout}.png`;
+    a.href = cv.toDataURL('image/png');
+    a.click();
+    showToast(`Saved bouquet-${initialSpec.style}-${initialSpec.layout}.png`);
+  });
+}
+
+async function copyAscii() {
+  if (!asciiRenderer) return;
+  const txt = asciiRenderer.getTextFrame();
+  if (!txt) return;
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast('Copied ASCII art to clipboard');
+    return;
+  } catch {}
+  const a = document.createElement('a');
+  a.download = 'bouquet-ascii.txt';
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
+  a.click();
+  showToast('Saved bouquet-ascii.txt');
+}
+
+let letterOverlay = null;
+let previewGift = false;
+
+function exportPoster() {
+  captureCenteredSnapshot(cv => exportKeepsakePosterPng(cv, initialSpec, showToast));
+}
+
+let photoFrameEl = null;
+let photoLightboxEl = null;
+
