@@ -305,5 +305,43 @@ export function mountStudio({
     root.append(sFil);
   }
 
+  function renderCoverTab(root) {
+    const sCov = makeSection('Cover / Vessel');
+    addOptionGrid(sCov, Object.values(COVERS), {
+      spanFirst: true,
+      center: false,
+      isActive: c => spec.cover === c.id,
+      labelOf: c => (c.id === 'none' ? 'Hand-Tied (No Wrap)' : c.name),
+      onPick: c => {
+        spec.preset = 'custom';
+        spec.cover = c.id;
+        update();
+      },
+    });
+    root.append(sCov);
+
+    if (spec.cover !== 'none' && spec.cover !== 'glass-vase') {
+      const sTint = makeSection(spec.cover === 'ceramic-vase' ? 'Vessel Glaze' : 'Wrap Tints');
+      const tintPairs = spec.cover === 'ceramic-vase'
+        ? [['wrapTint', 'Glaze Tone']]
+        : [['wrapTint', 'Outer'], ['wrapInner', 'Inner']];
+      const row = el('div', tintPairs.length > 1 ? 'grid-2' : '');
+      tintPairs.forEach(([key, lbl]) => {
+        const w = el('label', 'color-well');
+        const inp = el('input');
+        inp.type = 'color';
+        inp.value = spec[key];
+        inp.addEventListener('input', e => {
+          spec.preset = 'custom';
+          spec[key] = e.target.value;
+          update();
+        });
+        w.append(inp, el('span', '', lbl));
+        row.append(w);
+      });
+      sTint.append(row);
+      root.append(sTint);
+    }
+  }
   return {};
 }
