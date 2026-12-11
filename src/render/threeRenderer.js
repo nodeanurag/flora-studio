@@ -562,4 +562,76 @@ export class ThreeBouquetRenderer {
     this._activeObjects = [];
   }
 
+  syncScene(spec) {
+    const meshKey = JSON.stringify({
+      l: spec.layout,
+      c: spec.cover,
+      wt: spec.wrapTint,
+      wi: spec.wrapInner,
+      r: spec.ribbon,
+      rt: spec.ribbonTint,
+      f: spec.fillers,
+      s: spec.slots,
+    });
+    if (this._lastMeshKey !== meshKey) {
+      this._lastMeshKey = meshKey;
+      this._cachedSmooth = null;
+      this._cachedCoarse = null;
+    }
+
+    const style = spec.style;
+    const isCoarse = style === 'crystal';
+    const data = isCoarse
+      ? (this._cachedCoarse || (this._cachedCoarse = buildBouquetMeshes(spec, true)))
+      : (this._cachedSmooth || (this._cachedSmooth = buildBouquetMeshes(spec, false)));
+
+    this._clearGroup();
+
+    const gOpaque = makeTriGeometry(data.opaque);
+    const gFrost = makeTriGeometry(data.frost);
+    const gGlass = makeTriGeometry(data.glass);
+    this.triCount = (data.opaque.idx.length + (data.frost?.idx.length || 0) + data.glass.idx.length) / 3;
+
+    if (style === 'velvet-3d' || style === 'pixel' || style === 'ascii' || style === 'riso') {
+      if (gOpaque) {
+        const m = new THREE.Mesh(gOpaque, this.materials.velvet);
+        this.group.add(m);
+        this._activeObjects.push(m);
+      }
+      if (gFrost) {
+        const m = new THREE.Mesh(gFrost, this.materials.frost);
+        this.group.add(m);
+        this._activeObjects.push(m);
+      }
+      if (gGlass) {
+        const m = new THREE.Mesh(gGlass, this.materials.glass);
+        this.group.add(m);
+        this._activeObjects.push(m);
+      }
+    } else if (style === 'paper' || style === 'pressed' || style === 'cyanotype' || style === 'plate') {
+      if (gOpaque) {
+        const m = new THREE.Mesh(gOpaque, this.materials.paperWash);
+        this.group.add(m);
+        this._activeObjects.push(m);
+      }
+      if (gFrost) {
+        const m = new THREE.Mesh(gFrost, this.materials.frost);
+        this.group.add(m);
+        this._activeObjects.push(m);
+      }
+      if (gGlass) {
+        const m = new THREE.Mesh(gGlass, this.materials.paperGlass);
+        this.group.add(m);
+        this._activeObjects.push(m);
+      }
+      if (style === 'paper' || style === 'plate') {
+        const wOp = makeWireGeometry(data.opaque, () => [0, 0, 0]);
+        if (wOp) {
+          const ls = new THREE.LineSegments(wOp, this.materials.paperInk);
+          this.group.add(ls);
+          this._activeObjects.push(ls);
+        }
+      }
+    }
+  }
 }
