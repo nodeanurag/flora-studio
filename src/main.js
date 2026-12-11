@@ -225,3 +225,50 @@ function exportPoster() {
 let photoFrameEl = null;
 let photoLightboxEl = null;
 
+function openPhotoLightbox(src, caption) {
+  if (!photoLightboxEl) {
+    photoLightboxEl = document.createElement('div');
+    photoLightboxEl.className = 'photo-lightbox';
+    photoLightboxEl.setAttribute('role', 'dialog');
+    photoLightboxEl.setAttribute('aria-modal', 'true');
+    photoLightboxEl.setAttribute('aria-label', 'Photo');
+    photoLightboxEl.addEventListener('click', closePhotoLightbox);
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') closePhotoLightbox(); });
+    document.body.append(photoLightboxEl);
+  }
+  photoLightboxEl.replaceChildren(buildPolaroid(src, caption, 'photo-lightbox-print'));
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'photo-lightbox-close';
+  close.setAttribute('aria-label', 'Close photo');
+  close.textContent = '×';
+  photoLightboxEl.append(close);
+  photoLightboxEl.classList.add('is-open');
+  close.focus();
+}
+
+function closePhotoLightbox() {
+  photoLightboxEl?.classList.remove('is-open');
+}
+
+/** Framed photo standing beside the bouquet; only recipients (and the preview) see it. */
+function syncPhotoFrame() {
+  const lt = initialSpec.letter;
+  const show = document.body.classList.contains('mode-gift') && isSafePhotoDataUrl(lt?.photo);
+  if (!show) {
+    photoFrameEl?.remove();
+    photoFrameEl = null;
+    return;
+  }
+  if (!photoFrameEl) {
+    photoFrameEl = document.createElement('button');
+    photoFrameEl.type = 'button';
+    photoFrameEl.className = 'photo-frame';
+    photoFrameEl.setAttribute('data-ui', '');
+    photoFrameEl.addEventListener('click', () => openPhotoLightbox(initialSpec.letter.photo, initialSpec.letter.photoCaption));
+    document.body.append(photoFrameEl);
+  }
+  photoFrameEl.setAttribute('aria-label', lt.photoCaption ? `Open photo: ${lt.photoCaption}` : 'Open photo');
+  photoFrameEl.replaceChildren(buildPolaroid(lt.photo, lt.photoCaption, 'photo-frame-print'));
+}
+
