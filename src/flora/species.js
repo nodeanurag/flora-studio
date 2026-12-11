@@ -264,3 +264,38 @@ function emitOrchid(fr, L, P, rng, em) {
   em.center('orchid', base - Math.PI * 0.5);
 }
 
+function emitTulip(fr, L, P, rng, em) {
+  const { rnd } = rng;
+  const base = rnd(0, TAU);
+  const mid = mix3(P.primary, P.rim, 0.45);
+  const flameBase = mix3(shiftColor(P.primary, 0.78), [0.80, 0.86, 0.45], 0.35);
+  const backCol = mix3(P.primary, [0.76, 0.82, 0.62], 0.30);
+  for (let k = 0; k < 2; k++) {
+    const style = {
+      hairBase: mix3(P.primary, P.rim, 0.65), hairTip: P.rim, hairScale: 0.45,
+      color: (u, _v, av, front) => {
+        let c = mix3(flameBase, P.primary, smooth(0.05, 0.28, u));
+        c = mix3(c, mid, smooth(0.45, 0.90, u) * 0.55);
+        c = mix3(c, P.rim, Math.max(smooth(0.84, 1, u) * 0.82, smooth(0.80, 1, av) * 0.60));
+        if (!front) c = mix3(c, backCol, k ? 0.35 : 0.22);
+        return c;
+      },
+    };
+    for (let i = 0; i < 3; i++) {
+      em.petal({
+        L: L * (k ? 1.00 : 0.92) * rnd(0.96, 1.04),
+        W: L * (k ? 0.38 : 0.35),
+        az: base + i * TAU / 3 + (k ? TAU / 6 : 0) + rnd(-0.07, 0.07),
+        r0: k ? 0.065 : 0.04, p1: 0.62, p2: 0.56, keel: 0.04,
+        phi0: (k ? 0.30 : 0.20) + rnd(-0.03, 0.03),
+        a1: k ? 0.28 : 0.22, a2: k ? -0.22 : -0.24,
+        tw: rnd(-0.08, 0.08), bend: 0, k: k ? -0.50 : -0.55, ruf: 0.05, fr: 12, ph: rnd(0, TAU),
+      }, style, k ? 2600 : 2300, 70);
+    }
+  }
+  em.stamens(L * 0.58, 6, true, {
+    spread: [0.06, 0.14], lenScale: 0.56, filPts: 65, tipPts: 80,
+    filA: P.accent, filB: [0.22, 0.14, 0.10], antA: [0.18, 0.10, 0.08], antB: [0.95, 0.82, 0.25], antherL: 0.045, antherR: 0.018,
+  });
+}
+
