@@ -488,3 +488,24 @@ export function renderLetterSheetDOM(container, { letter, readOnly = false, onEd
   return { card, tpl };
 }
 
+/** A taped instant-photo print; the sheet clips its overflow, so it sits beside the card. */
+export function buildPolaroid(src, caption = '', cls = 'lt-polaroid') {
+  const fig = document.createElement('figure');
+  fig.className = cls;
+  const tape = document.createElement('span');
+  tape.className = 'polaroid-tape';
+  tape.setAttribute('aria-hidden', 'true');
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = caption || 'A photo from the sender';
+  img.decoding = 'async';
+  fig.append(tape, img);
+  if (caption) {
+    const cap = document.createElement('figcaption');
+    cap.textContent = caption;
+    fig.append(cap);
+  }
+  return fig;
+}
+
+/* ---------- Canvas: keepsake poster ---------- */
