@@ -537,3 +537,113 @@ function wrapLines(ctx, text, maxW) {
   return out;
 }
 
+/** Paints the letter card (artwork + text) into a 3:4 rect; body text shrinks to fit the page. */
+export async function drawLetterCardToCanvas(ctx, x, y, w, letter) {
+  const tpl = resolveTemplate(letter.template);
+  const h = Math.round(w * 4 / 3);
+  const s = w / ART_W;
+  const svg = buildStationerySvg(tpl, { seal: sealFor(letter, tpl), postmark: postmarkFor(letter), pxW: w, pxH: h });
+  const img = await loadSvgImage(svg);
+
+  const font = LETTER_FONTS[letter.font] || LETTER_FONTS.script;
+  const ital = font.style === 'italic' ? 'italic ' : '';
+  const fontStr = px => `${ital}${font.weight || 400} ${px.toFixed(1)}px ${font.css}`;
+  try {
+    await Promise.all([document.fonts.load(fontStr(30)), document.fonts.load("italic 600 20px 'Cormorant Garamond'")]);
+  } catch {}
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(x, y, w, h, 10 * s) : ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.drawImage(img, x, y, w, h);
+
+  const ink = resolveInk(letter, tpl);
+  const wr = writeRectFor(tpl);
+  const wx = x + wr.x * s, wy = y + wr.y * s, ww = wr.w * s, wh = wr.h * s;
+  const fs = (font.sizeU || 22) * s;
+  const lh = (font.lhU || 36) * s;
+  const pad = 4 * s;
+  const header = headerFor(letter, tpl);
+  const footer = footerFor(letter, tpl);
+  ctx.fillStyle = ink;
+  ctx.textBaseline = 'alphabetic';
+
+  let cy = wy;
+  if (header) {
+    ctx.font = `italic 600 ${(19 * s).toFixed(1)}px 'Cormorant Garamond', Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = 0.8;
+    ctx.fillText(header, wx + ww / 2, cy + 19 * s, ww);
+    ctx.globalAlpha = 1;
+    cy += 32 * s;
+  }
+  if (letter.to) {
+    ctx.font = fontStr(fs * 1.12);
+    ctx.textAlign = 'left';
+    ctx.fillText(letter.to, wx + pad, cy + lh * 0.74, ww - (letter.postmark ? 84 * s : pad * 2));
+    cy += lh;
+  }
+
+  const footerH = footer ? 26 * s : 0;
+  const fromH = letter.from ? lh + 4 * s : 0;
+  const bodyTop = cy;
+  const bodyBottom = wy + wh - fromH - footerH;
+  const body = letter.body || 'With love, folded inside these blooms.';
+  let k = 1;
+  let lines = [];
+  for (; k >= 0.6; k -= 0.05) {
+    ctx.font = fontStr(fs * k);
+    lines = wrapLines(ctx, body, ww - pad * 2);
+    if (lines.length * lh * k <= bodyBottom - bodyTop) break;
+  }
+  k = Math.max(k, 0.6);
+  ctx.font = fontStr(fs * k);
+  const blh = lh * k;
+  const rows = Math.max(1, Math.floor((bodyBottom - bodyTop) / blh));
+
+  if (letter.ruling === 'lines') {
+    ctx.strokeStyle = hexToRgba(ink, 0.22);
+    ctx.lineWidth = Math.max(1, s);
+    for (let r = 1; r <= rows; r++) {
+      const ly = Math.round(bodyTop + r * blh) - 0.5;
+      ctx.beginPath();
+      ctx.moveTo(wx, ly);
+      ctx.lineTo(wx + ww, ly);
+      ctx.stroke();
+    }
+  } else if (letter.ruling === 'grid') {
+    ctx.fillStyle = hexToRgba(ink, 0.34);
+    for (let r = 1; r <= rows; r++) {
+      for (let gx = wx + blh / 2; gx < wx + ww; gx += blh) {
+        ctx.beginPath();
+        ctx.arc(gx, bodyTop + r * blh, 1.6 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = ink;
+  }
+
+  ctx.textAlign = 'left';
+  lines.slice(0, rows).forEach((ln, i) => {
+    let t = ln;
+    if (i === rows - 1 && lines.length > rows) t = `${ln.replace(/\s*\S*$/, '')}…`;
+    ctx.fillText(t, wx + pad, bodyTop + i * blh + blh * 0.74);
+  });
+
+  if (letter.from) {
+    ctx.font = fontStr(fs * 1.06);
+    ctx.textAlign = 'right';
+    ctx.fillText(letter.from, wx + ww - pad, wy + wh - footerH - lh * 0.26, ww);
+  }
+  if (footer) {
+    ctx.font = `600 ${(12.5 * s).toFixed(1)}px 'Cormorant Garamond', Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = 0.62;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = `${(2.2 * s).toFixed(1)}px`;
+    ctx.fillText(footer.toUpperCase(), wx + ww / 2, wy + wh - 6 * s, ww);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
