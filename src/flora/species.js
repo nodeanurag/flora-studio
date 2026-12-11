@@ -211,3 +211,56 @@ function emitAnemone(fr, L, P, rng, em) {
   });
 }
 
+function emitOrchid(fr, L, P, rng, em) {
+  const { rnd } = rng;
+  const base = rnd(0, TAU);
+  const mid = mix3(P.primary, P.rim, 0.55);
+  const backCol = shiftColor(P.primary, 0.76);
+  const petalStyle = {
+    hairBase: mix3(P.primary, P.rim, 0.65),
+    hairTip: P.rim,
+    hairScale: 0.62,
+    color: (u, _v, av, front) => {
+      let c = mix3(P.primary, mid, smooth(0.10, 0.75, u));
+      c = mix3(c, P.accent, (1 - smooth(0, 0.24, u)) * 0.36);
+      c = mix3(c, P.rim, Math.max(smooth(0.74, 1, u) * 0.75, smooth(0.76, 1, av) * 0.55));
+      if (!front) c = mix3(c, backCol, 0.34);
+      return c;
+    },
+  };
+  em.petal({
+    L: L * 0.88, W: L * 0.27, az: base + Math.PI * 0.5, r0: 0.06, p1: 0.58, p2: 0.56, keel: 0.03,
+    phi0: 0.44, a1: 0.36, a2: 0.14, tw: 0, bend: 0, k: -0.22, ruf: 0.08, fr: 14, ph: rnd(0, TAU),
+  }, petalStyle, 2200, 110);
+  for (const sgn of [-1, 1]) {
+    em.petal({
+      L: L * 0.94, W: L * 0.47, az: base + (sgn > 0 ? 0.12 : Math.PI - 0.12), r0: 0.07,
+      p1: 0.50, p2: 0.44, keel: 0.02, phi0: 0.72, a1: 0.46, a2: 0.16,
+      tw: sgn * 0.16, bend: 0, k: -0.18, ruf: 0.14, fr: 16, ph: rnd(0, TAU),
+    }, petalStyle, 2600, 130);
+    em.petal({
+      L: L * 0.84, W: L * 0.24, az: base - Math.PI * 0.5 + sgn * 0.72, r0: 0.06,
+      p1: 0.64, p2: 0.58, keel: 0.03, phi0: 0.76, a1: 0.50, a2: 0.22,
+      tw: -sgn * 0.14, bend: 0, k: -0.14, ruf: 0.08, fr: 14, ph: rnd(0, TAU),
+    }, petalStyle, 1900, 95);
+  }
+  const lipMid = mix3(P.accent, P.primary, 0.35);
+  const lipStyle = {
+    spots: { n: 28, col: P.rim, amt: 0.65 },
+    hairBase: P.accent, hairTip: P.rim, hairScale: 0.72,
+    color: (u, _v, av, front) => {
+      let c = mix3(shiftColor(P.accent, 0.75), lipMid, smooth(0.18, 0.82, u));
+      if (av < 0.22 && u < 0.55) c = mix3(c, [0.98, 0.82, 0.28], (1 - av / 0.22) * 0.65);
+      c = mix3(c, P.rim, smooth(0.84, 1, av) * 0.65);
+      if (!front) c = mix3(c, P.primary, 0.45);
+      return c;
+    },
+  };
+  em.petal({
+    L: L * 0.58, W: L * 0.30, az: base - Math.PI * 0.5, r0: 0.03, z0: 0.04,
+    p1: 0.48, p2: 0.50, keel: 0.08, phi0: 0.44, a1: 0.72, a2: 0.68,
+    tw: 0, bend: 0, k: -0.44, ruf: 0.28, fr: 18, ph: rnd(0, TAU),
+  }, lipStyle, 2100, 120);
+  em.center('orchid', base - Math.PI * 0.5);
+}
+
