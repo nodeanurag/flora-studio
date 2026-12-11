@@ -262,6 +262,48 @@ export function mountStudio({
     });
     sCol.append(cRow);
 
+    if (selectedSlot !== 'all') {
+      const row = el('div', 'slider-row');
+      row.style.marginTop = '10px';
+      const head = el('div', 'slider-head');
+      head.append(el('span', '', 'Bloom Scale'), el('span', '', `${active.scale.toFixed(2)}×`));
+      const rng = el('input');
+      rng.type = 'range';
+      rng.min = '0.70';
+      rng.max = '1.40';
+      rng.step = '0.02';
+      rng.value = String(active.scale);
+      rng.addEventListener('input', e => {
+        const v = parseFloat(e.target.value);
+        mutateSelectedSlots(sl => { sl.scale = v; });
+      });
+      row.append(head, rng);
+      sCol.append(row);
+    }
+    root.append(sCol);
+
+    const sFil = makeSection('Fillers & Greenery');
+    const gFil = el('div', 'grid-2');
+    [
+      ['buds', 'Ribbed Buds'],
+      ['babys', "Baby's Breath"],
+      ['leaves', 'Foliage Leaves'],
+      ['eucalyptus', 'Eucalyptus'],
+      ['lavender', 'Lavender Spikes'],
+      ['fern', 'Pressed Fern'],
+    ].forEach(([key, label]) => {
+      const b = el('button', `opt-btn${spec.fillers[key] ? ' is-active' : ''}`, label);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        spec.preset = 'custom';
+        spec.fillers[key] = !spec.fillers[key];
+        update();
+      });
+      gFil.append(b);
+    });
+    sFil.append(gFil);
+    root.append(sFil);
   }
+
   return {};
 }
