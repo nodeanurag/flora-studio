@@ -631,5 +631,96 @@ export function mountStudio({
     sPhoto.append(card, cap, file, el('p', 'photo-hint', 'Sent inside the gift link. Very long links can break in Discord or SMS.'));    return sPhoto;
   }
 
+  function renderLetterTab(root) {
+    if (!spec.letter) spec.letter = createDefaultLetter();
+    const lt = spec.letter;
+    const syncLetter = (redrawDock = false) => {
+      scheduleDraftSave(spec);
+      onRefreshLetter?.();
+      if (redrawDock) renderTabBody();
+    };
+
+    const sHero = makeSection('Keepsake Letter', lt.enabled ? 'Attached' : 'Off');
+    const heroBtns = el('div', 'grid-2');
+    const bAttach = el('button', `opt-btn is-center${lt.enabled ? ' is-active' : ''}`, lt.enabled ? 'Letter: On' : 'Attach Letter');
+    bAttach.type = 'button';
+    bAttach.addEventListener('click', () => {
+      lt.enabled = !lt.enabled;
+      syncLetter(true);
+    });
+    const bOpenSheet = el('button', 'opt-btn is-center is-active', 'Write on Page');
+    bOpenSheet.type = 'button';
+    bOpenSheet.addEventListener('click', () => {
+      lt.enabled = true;
+      syncLetter(true);
+      onOpenLetter?.(true);
+    });
+    heroBtns.append(bAttach, bOpenSheet);
+    sHero.append(heroBtns);
+
+    const subBar = el('div', 'subtabs');
+    [
+      ['paper', 'Paper'],
+      ['write', 'Write'],
+      ['seal', 'Seal & Send'],
+    ].forEach(([id, label]) => {
+      const b = el('button', `subtab-btn${activeLetterSubTab === id ? ' is-active' : ''}`, label);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        activeLetterSubTab = id;
+        renderTabBody();
+      });
+      subBar.append(b);
+    });
+    sHero.append(subBar);
+    root.append(sHero);
+
+    if (activeLetterSubTab === 'paper') {
+      const sCat = makeSection('Stationery Sheets', `${LETTER_TEMPLATES.length} pages`);
+      const catRow = el('div', 'slot-strip');
+      LETTER_CATEGORIES.forEach(cat => {
+        const b = el('button', `slot-chip${activeLetterCat === cat.id ? ' is-active' : ''}`, cat.name);
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          activeLetterCat = cat.id;
+          renderTabBody();
+        });
+        catRow.append(b);
+      });
+      sCat.append(catRow);
+
+      const filtered = activeLetterCat === 'all'
+        ? LETTER_TEMPLATES
+        : LETTER_TEMPLATES.filter(t => t.category === activeLetterCat);
+      const gTpl = el('div', 'lt-tpl-grid');
+      filtered.forEach(tpl => {
+        const b = el('button', `opt-btn lt-tpl-btn${lt.template === tpl.id ? ' is-active' : ''}`);
+        b.type = 'button';
+        b.title = tpl.name;
+        const thumb = el('span', 'lt-tpl-thumb');
+        thumb.innerHTML = buildTemplateThumb(tpl, lt);
+        b.append(thumb, el('span', 'lt-tpl-lbl', tpl.name));
+        b.addEventListener('click', () => {
+          lt.enabled = true;
+          lt.template = tpl.id;
+          syncLetter(true);
+        });
+        gTpl.append(b);
+      });
+      sCat.append(gTpl);
+      root.append(sCat);
+
+      const sRul = makeSection('Page Ruling');
+      addOptionGrid(sRul, Object.values(LETTER_RULINGS), {
+        cols: 3,
+        compact: true,
+        isActive: rl => lt.ruling === rl.id,
+        onPick: rl => { lt.ruling = rl.id; syncLetter(true); },
+      });
+      root.append(sRul);
+      return;
+    }
+
+  }
   return {};
 }
