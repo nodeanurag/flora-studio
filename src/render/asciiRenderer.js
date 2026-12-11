@@ -194,4 +194,7 @@ export class SkyAsciiRenderer {
     this.lastLines = grid.map(row => row.join(''));
   }
 
+  getTextFrame() {
+    return this.lastLines.join('\n');
+  }
 }
