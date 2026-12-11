@@ -754,4 +754,115 @@ export class ThreeBouquetRenderer {
     return this.asciiBuffer;
   }
 
+  render(t, view, spec) {
+    const w = this.cv.clientWidth || window.innerWidth;
+    const h = this.cv.clientHeight || window.innerHeight;
+    const fx = spec.fx || {};
+    const style = spec.style;
+
+    this._updateCameraAndPose(t, view, spec, w, h);
+
+    if (style === 'pixel') {
+      const pxSize = Math.max(2, Math.round(fx.pixelSize ?? 4));
+      const tw = Math.max(64, Math.floor(w / pxSize));
+      const th = Math.max(48, Math.floor(h / pxSize));
+      if (this.pixelTarget.width !== tw || this.pixelTarget.height !== th) {
+        this.pixelTarget.setSize(tw, th);
+        this.pixelMat.uniforms.uTexSize.value.set(tw, th);
+      }
+      this.keyLight.color.set('#fff8f5');
+      this.rimLight.color.set('#c4d8ff');
+      this.hemiLight.intensity = 1.1;
+      this.materials.velvet.sheen = 0.65;
+
+      const prevBg = this.scene.background;
+      this.scene.background = null;
+      this.renderer.setRenderTarget(this.pixelTarget);
+      this.renderer.setClearColor(0x000000, 0);
+      this.renderer.clear(true, true, true);
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.setRenderTarget(null);
+      this.scene.background = prevBg;
+      this.hemiLight.intensity = 0.9;
+
+      this.pixelMat.uniforms.uDither.value = fx.pixelDither ?? 1.0;
+      this.pixelMat.uniforms.uPalMode.value = PIXEL_PALETTES[fx.pixelPalette]?.mode ?? 0;
+      this.renderer.setClearColor(0x000000, 1);
+      this.renderer.render(this.pixelScene, this.pixelCam);
+      return;
+    }
+
+    if (style === 'pressed' || style === 'cyanotype' || style === 'riso' || style === 'plate') {
+      const dpr = this.renderer.getPixelRatio();
+      const pw = Math.max(64, Math.round(w * dpr));
+      const ph = Math.max(64, Math.round(h * dpr));
+      if (this.printTarget.width !== pw || this.printTarget.height !== ph) {
+        this.printTarget.setSize(pw, ph);
+      }
+      this.printMat.uniforms.uRes.value.set(pw, ph);
+      this.printMat.uniforms.uPrintMode.value = style === 'pressed' ? 0 : (style === 'cyanotype' ? 1 : (style === 'riso' ? 2 : 3));
+      this.printMat.uniforms.uInkWeight.value = fx.inkStrength ?? 0.45;
+      this.printMat.uniforms.uGrain.value = fx.printGrain ?? 0.65;
+      if (style === 'riso') {
+        const pal = RISO_PALETTES[fx.risoPalette] || RISO_PALETTES['coral-cobalt'];
+        this.printMat.uniforms.uInkA.value.set(pal.inkA);
+        this.printMat.uniforms.uInkB.value.set(pal.inkB);
+        this.printMat.uniforms.uPaperCol.value.set(pal.paper);
+      }
+
+      this.keyLight.color.set('#fffbf5');
+      this.rimLight.color.set(style === 'riso' ? '#d8e4ff' : '#f2ece1');
+      this.hemiLight.intensity = style === 'riso' ? 1.05 : 1.50;
+      this.materials.paperInk.opacity = style === 'plate' ? (fx.inkStrength ?? 0.45) : 0.0;
+      this.materials.velvet.sheen = style === 'riso' ? 0.5 : 0.85;
+
+      const prevBg = this.scene.background;
+      this.scene.background = null;
+      this.renderer.setRenderTarget(this.printTarget);
+      this.renderer.setClearColor(0x000000, 0);
+      this.renderer.clear(true, true, true);
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.setRenderTarget(null);
+      this.scene.background = prevBg;
+      this.hemiLight.intensity = 0.9;
+
+      this.renderer.setClearColor(0x000000, 1);
+      this.renderer.render(this.printScene, this.pixelCam);
+      return;
+    }
+
+    if (style === 'paper') {
+      this.bgColor.set('#f6f1e7');
+      this.scene.background = this.bgColor;
+      this.keyLight.color.set('#fffbf5');
+      this.rimLight.color.set('#f2ece1');
+      this.hemiLight.intensity = 1.35;
+      this.materials.paperInk.opacity = fx.inkStrength ?? 0.45;
+      this.renderer.setClearColor(0xf6f1e7, 1);
+      this.renderer.render(this.scene, this.camera);
+      this.hemiLight.intensity = 0.9;
+      return;
+    }
+
+    this.scene.background = this.bgColor;
+    if (style === 'wireframe') {
+      this.bgColor.set('#040914');
+      this.bloomPass.strength = Math.max(0.25, (fx.bloom ?? 0.35) * 1.45);
+      this.bloomPass.threshold = 0.35;
+    } else if (style === 'crystal') {
+      this.bgColor.set('#08070d');
+      this.bloomPass.strength = (fx.bloom ?? 0.35) * 0.55;
+      this.bloomPass.threshold = 0.78;
+    } else {
+      const mood = LIGHTING_MOODS[fx.mood] || LIGHTING_MOODS.studio;
+      this.bgColor.set(mood.bg);
+      this.keyLight.color.set(mood.keyCol);
+      this.rimLight.color.set(mood.rimCol);
+      this.materials.velvet.sheen = fx.sheen ?? 0.85;
+      this.bloomPass.strength = fx.bloom ?? 0.35;
+      this.bloomPass.threshold = 0.72;
+    }
+
+    this.composer.render();
+  }
 }
