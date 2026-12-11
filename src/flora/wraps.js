@@ -278,3 +278,48 @@ export function evalBowLoopFrame(side, u, v, waist, rWaist, coverScale, loopLen,
   return [side * 0.25, v * 0.45, 0.88];
 }
 
+export function buildRibbon(waist, ribbonId, ribbonHex, coverScale, rng, outPts, outHair) {
+  if (ribbonId === 'none') return;
+  const { rand, rnd } = rng;
+  const isOrganza = ribbonId === 'organza';
+  const isTwine = ribbonId === 'twine';
+  const baseCol = hexToRgb(ribbonHex || '#eab09a');
+  const lightCol = mix3(baseCol, [1, 0.98, 0.99], isOrganza ? 0.68 : 0.48);
+  const darkCol = shiftColor(baseCol, isTwine ? 0.68 : 0.78);
+  const rWaist = 0.148 * Math.max(0.62, coverScale) + 0.016;
+  const sc = Math.max(0.64, coverScale);
+
+  // 1. Gathered waist tie wrap
+  const collarPts = isTwine ? 2000 : 2400;
+  const turns = isTwine ? 5.0 : 2.5;
+  const bandHalfH = isTwine ? 0.055 : 0.068;
+  for (let i = 0; i < collarPts; i++) {
+    const turn = rand() * turns * TAU;
+    const s = rand();
+    const h = (s * 2 - 1) * bandHalfH + (isTwine ? rnd(-0.005, 0.005) : 0);
+    const r = rWaist + 0.008 * Math.sin(turn * 2) + (isTwine ? 0.004 * Math.sin(turn * 5) : 0);
+    const ca = Math.cos(turn), sa = Math.sin(turn);
+    const sh = (0.42 + 0.68 * lightAt(ca, 0.18, sa)) * rnd(0.86, 1.14);
+    const c = mix3(darkCol, lightCol, isTwine ? 0.4 + 0.4 * Math.sin(turn * 6) : 0.4 + 0.45 * Math.cos(h * 26));
+    put(outPts, waist[0] + ca * r, waist[1] + h, waist[2] + sa * r, Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+    if (isTwine && i % 24 === 0) {
+      const seed = rand();
+      put(outHair, waist[0] + ca * r, waist[1] + h, waist[2] + sa * r, baseCol[0], baseCol[1], baseCol[2], ca * 0.022, rnd(-0.02, 0.02), sa * 0.022, seed, 0);
+      put(outHair, waist[0] + ca * r, waist[1] + h, waist[2] + sa * r, lightCol[0], lightCol[1], lightCol[2], ca * 0.022, rnd(-0.02, 0.02), sa * 0.022, seed, 1);
+    }
+  }
+
+  // 2. Center Knot Pillow (front +Z tie)
+  const kPts = isTwine ? 260 : 520;
+  for (let i = 0; i < kPts; i++) {
+    const th = rnd(0, TAU), u = rnd(-1, 1);
+    const rr = Math.sqrt(Math.max(0, 1 - u * u));
+    const kx = waist[0] + rr * Math.cos(th) * (isTwine ? 0.032 : 0.048) * sc;
+    const ky = waist[1] + u * (isTwine ? 0.026 : 0.042) * sc;
+    const kz = waist[2] + rWaist + 0.022 + Math.abs(rr * Math.sin(th)) * (isTwine ? 0.022 : 0.036) * sc;
+    const c = mix3(baseCol, lightCol, 0.35 + 0.4 * (1 - Math.abs(u)));
+    const sh = rnd(0.86, 1.15);
+    put(outPts, kx, ky, kz, Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+  }
+
+}
