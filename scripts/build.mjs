@@ -3,6 +3,10 @@
 //
 // Optional: set CF_WEB_ANALYTICS_TOKEN (a Cloudflare Web Analytics site token) as a build variable
 // and the beacon script is added to dist/index.html. Without it, no analytics script is included.
+//
+// Optional: set CF_TURNSTILE_SITE_KEY (a Cloudflare Turnstile site key) as a build variable and it
+// replaces the __TURNSTILE_SITE_KEY__ placeholder in dist/src/main.js, so the key ships in dist/
+// but never lives in this repository. Without it, Turnstile is skipped and the app copies long links.
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -39,6 +43,15 @@ if (analyticsToken) {
   writeFileSync(indexOut, page.replace('</body>', beacon + '</body>'));
 }
 
+const turnstileKey = (process.env.CF_TURNSTILE_SITE_KEY || '').trim();
+if (turnstileKey) {
+  if (!/^0x[0-9A-Za-z]{20,64}$/.test(turnstileKey)) fail('CF_TURNSTILE_SITE_KEY does not look like a Turnstile site key');
+  const mainOut = join(out, 'src', 'main.js');
+  const mainSrc = readFileSync(mainOut, 'utf8');
+  if (!mainSrc.includes('__TURNSTILE_SITE_KEY__')) fail('src/main.js is missing the __TURNSTILE_SITE_KEY__ placeholder');
+  writeFileSync(mainOut, mainSrc.replaceAll('__TURNSTILE_SITE_KEY__', turnstileKey));
+}
+
 // The CSP allows the inline import map by hash, so the hash must track index.html.
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 const importMap = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
@@ -64,4 +77,4 @@ let bytes = 0;
   }
 })(out);
 
-console.log(`dist/ ready: ${files} files, ${(bytes / 1024 / 1024).toFixed(2)} MB, import map sha256-${importMapHash}, web analytics ${analyticsToken ? 'on' : 'off (CF_WEB_ANALYTICS_TOKEN not set)'}`);
+console.log(`dist/ ready: ${files} files, ${(bytes / 1024 / 1024).toFixed(2)} MB, import map sha256-${importMapHash}, web analytics ${analyticsToken ? 'on' : 'off (CF_WEB_ANALYTICS_TOKEN not set)'}, turnstile site key ${turnstileKey ? 'on' : 'off (CF_TURNSTILE_SITE_KEY not set)'}`);
