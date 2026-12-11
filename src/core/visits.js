@@ -23,3 +23,35 @@ function alreadyCounted() {
   return false;
 }
 
+async function request(action) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${ENDPOINT}/${action}/${NAMESPACE}/${KEY}`, {
+      signal: ctrl.signal,
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Number.isFinite(data?.value) ? data.value : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Records this visit once per browser session and resolves to the total, or null if unavailable. */
+export function visitCount() {
+  if (!pending) {
+    const action = isLocalHost() || alreadyCounted() ? 'get' : 'hit';
+    pending = request(action);
+  }
+  return pending;
+}
+
+export function formatVisitCount(n) {
+  return Math.max(0, Math.round(n)).toLocaleString('en-US');
+}
