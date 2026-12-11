@@ -74,5 +74,16 @@ export function createViewportController(stageEl, onStateChange) {
 
   stageEl.addEventListener('pointerup', endPtr);
   stageEl.addEventListener('pointercancel', endPtr);
+  stageEl.addEventListener('dblclick', e => {
+    if (!e.target.closest('[data-ui]')) reset();
+  });
+
+  stageEl.addEventListener('wheel', e => {
+    if (document.body.classList.contains('mode-landing')) return;
+    if (e.target.closest('[data-ui]')) return;
+    e.preventDefault();
+    state.zoomTarget = clamp(state.zoomTarget * Math.exp(-e.deltaY * 0.0011), 0.55, 2.6);
+  }, { passive: false });
+
   return { state };
 }
