@@ -347,3 +347,76 @@ function showStageHint() {
 
 syncScene(initialSpec);
 
+function syncLandingScrollFade() {
+  if (!isLanding) {
+    stageEl.style.opacity = '';
+    return;
+  }
+  const vh = Math.max(360, window.innerHeight);
+  const fade = Math.max(0.08, Math.min(1, 1 - window.scrollY / (vh * 0.65)));
+  stageEl.style.opacity = fade.toFixed(3);
+}
+
+function leaveLandingToStudio({ tab = 'bouquet', style = null } = {}) {
+  // Only bring back the saved draft if the visitor didn't pick something on the landing page.
+  const draft = landingBaseline && JSON.stringify(initialSpec) === landingBaseline ? loadDraft() : null;
+  if (draft) {
+    Object.assign(initialSpec, draft);
+    letterOverlay?.refresh();
+    showToast('Welcome back · your draft is restored');
+  }
+  if (style && initialSpec.style !== style) initialSpec.style = style;
+  if (draft || style) {
+    syncScene(initialSpec);
+    uiApi?.refreshTransport();
+  }
+  isLanding = false;
+  document.body.classList.remove('mode-landing');
+  stageEl.style.opacity = '';
+  if (landingEl) landingEl.style.display = 'none';
+  window.scrollTo(0, 0);
+  uiApi?.setTab(tab);
+  uiApi?.setDockOpen(window.innerWidth >= 720);
+  keepStudioHash();
+  showStageHint();
+}
+
+function mountLetterOverlay(giftView) {
+  letterStageEl.replaceChildren();
+  letterOverlay = createLetterOverlay({
+    rootEl: letterStageEl,
+    spec: initialSpec,
+    isGiftMode: giftView,
+    onLetterMutate: giftView ? undefined : () => {
+      scheduleDraftSave(initialSpec);
+      uiApi?.syncLetterFields?.();
+    },
+    onToggleOpen: () => uiApi?.refreshTransport?.(),
+    onExportPoster: exportPoster,
+    onToast: showToast,
+  });
+}
+
+mountLetterOverlay(isGiftMode);
+
+if (isGiftMode) {
+  landingEl?.remove();
+  document.body.classList.add('mode-gift', 'dock-hidden');
+  document.getElementById('dock')?.remove();
+  mountGiftTransport();
+  syncPhotoFrame();
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    const k = e.key.toLowerCase();
+    if (e.key === ' ') {
+      e.preventDefault();
+      toggleGiftPause();
+    } else if (k === 'r') {
+      viewport.reset();
+    } else if (k === 'a') {
+      toggleGiftTurn();
+    }
+  });
+  showStageHint();
+} else {
+}
