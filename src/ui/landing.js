@@ -178,5 +178,47 @@ export function mountLandingPage({ rootEl, spec, onSelectPreset, onEnterStudio, 
       </div>
     </section>
 
+    <section id="landing-letters" class="landing-band landing-band--cream">
+      <div class="landing-wrap letters-grid">
+        <div class="letters-visual">
+          <div class="letter-fan" aria-hidden="true"></div>
+          <div class="fan-envelope" aria-hidden="true">
+            <span class="fan-env-flap"></span>
+            <span class="fan-env-seal">${createWaxSealSvg('rose', '#8c1722', 'A & S', 'env-prev-svg')}</span>
+            <span class="fan-env-to">for you</span>
+          </div>
+        </div>
+        <div class="letters-copy">
+          <span class="landing-kicker kicker--dark">The letter</span>
+          <h2 class="landing-h2 h2--dark">Write it on paper they can <em>almost touch.</em></h2>
+          <p class="landing-copy copy--dark">Torn newsprint, gingham scraps, airmail borders, pressed lilies. Pick a sheet, choose a handwriting and ink, and type right onto the page. Ink colours that would be hard to read are switched off for you.</p>
+          <p class="landing-copy copy--dark">Seal it with a wax monogram, or lock it behind a question only they can answer.</p>
+          <div class="hero-actions">
+            <button type="button" class="landing-btn landing-btn--ink" data-enter-tab="letter">Write a letter</button>
+            <button type="button" class="landing-btn landing-btn--ghost-dark" data-preview-gift>Open a sample</button>
+          </div>
+        </div>
+      </div>
+      <div class="landing-wrap">
+        <div class="thumb-strip" role="list" aria-label="Stationery sheets"></div>
+      </div>
+    </section>
+
+    <footer id="landing-footer" class="landing-footer">
+      <div class="landing-wrap footer-close">
+        <div class="footer-cta-row">
+          <div>
+            <span class="landing-kicker">Ready when you are</span>
+            <h2 class="landing-h2">Send someone flowers <em>today.</em></h2>
+          </div>
+          <button type="button" class="landing-btn" data-enter-tab="bouquet">Open Flora Studio</button>
+        </div>
+        <div class="footer-meta-bar">
+          <span class="footer-brand">${BRAND_MARK_SVG}Flora Studio &middot; runs entirely in your browser</span>
+          <a class="dock-credit-link" href="https://x.com/anuragdotdev" target="_blank" rel="noopener noreferrer" aria-label="X profile @anuragdotdev" title="x.com/anuragdotdev">${X_LOGO_SVG}<span>@anuragdotdev</span></a>
+        </div>
+      </div>
+    </footer>
   `;
+
 }
