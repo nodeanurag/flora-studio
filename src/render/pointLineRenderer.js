@@ -29,3 +29,5 @@ void main() {
   vC = vec4(aCol, uAlpha * (1.0 - 0.45 * tip));
 }`;
 
+const FS = `precision mediump float; varying vec4 vC; void main() { gl_FragColor = vC; }`;
+
