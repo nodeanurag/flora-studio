@@ -86,4 +86,59 @@ export class PointLineRenderer {
     gl.enableVertexAttribArray(this.loc.aSF); gl.vertexAttribPointer(this.loc.aSF, 2, gl.FLOAT, false, S, 36);
   }
 
+  syncBuffers(store, dirty) {
+    // Clean excess slots if layout shrank
+    while (this.gpu.slots.length > store.slots.length) {
+      const old = this.gpu.slots.pop();
+      this._freeBuf(old?.pts);
+      this._freeBuf(old?.hair);
+    }
+
+    for (const idx of dirty.slots) {
+      const old = this.gpu.slots[idx];
+      if (old) {
+        this._freeBuf(old.pts);
+        this._freeBuf(old.hair);
+      }
+      const src = store.slots[idx];
+      this.gpu.slots[idx] = {
+        pts: this._makeBuf(src.pts),
+        hair: this._makeBuf(src.hair),
+      };
+    }
+
+    if (dirty.stems) {
+      this._freeBuf(this.gpu.stems?.pts);
+      this.gpu.stems = { pts: this._makeBuf(store.stems.pts) };
+    }
+    if (dirty.fillers) {
+      this._freeBuf(this.gpu.fillers?.pts);
+      this._freeBuf(this.gpu.fillers?.hair);
+      this.gpu.fillers = {
+        pts: this._makeBuf(store.fillers.pts),
+        hair: this._makeBuf(store.fillers.hair),
+      };
+    }
+    if (dirty.ribbon) {
+      this._freeBuf(this.gpu.ribbon?.pts);
+      this._freeBuf(this.gpu.ribbon?.hair);
+      this.gpu.ribbon = {
+        pts: this._makeBuf(store.ribbon.pts),
+        hair: this._makeBuf(store.ribbon.hair),
+      };
+    }
+    if (dirty.wrap) {
+      this._freeBuf(this.gpu.wrap?.pts);
+      this._freeBuf(this.gpu.wrap?.hair);
+      this.gpu.wrap = {
+        pts: this._makeBuf(store.wrap.pts),
+        hair: this._makeBuf(store.wrap.hair),
+      };
+    }
+    if (dirty.conn) {
+      this._freeBuf(this.gpu.conn);
+      this.gpu.conn = this._makeBuf(store.conn);
+    }
+  }
+
 }
