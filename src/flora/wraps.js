@@ -203,5 +203,30 @@ export function getCoverRecipe(coverId, wrapTintHex, wrapInnerHex, coverScale) {
     };
   }
 
-  return null;
+  if (coverId === 'tulle-veil') {
+    return {
+      type: 'sheets',
+      translucent: true,
+      sheets: [
+        { kind: 'ruffle', az: -1.57, span: 1.62, yBase: 0.02, amp: 0.14, scallopFreq: 16.0, rFlare: 0.96, rOff: 0.015, pleatFreq: 12.0, pleatAmp: 0.024, clearance: 0.056, seed: 1, colA: colInnerA, colB: colInnerB, foldCol: foldInner, foldAmt: 0.14, rimMix: 0.65, pts: 4200, hair: 140, isGlass: true },
+        { kind: 'ruffle', az: 1.57, span: 1.62, yBase: -0.24, amp: 0.14, scallopFreq: 16.0, rFlare: 0.96, rOff: 0.015, pleatFreq: 12.0, pleatAmp: 0.024, clearance: 0.056, seed: 2, colA: colInnerA, colB: colInnerB, foldCol: foldInner, foldAmt: 0.14, rimMix: 0.65, pts: 4200, hair: 140, isGlass: true },
+        { kind: 'apron', az: 1.57, span: 1.15, yDip: -0.44, wingRise: 0.28, rFlare: 0.92, rOff: -0.022, pleatFreq: 11.0, pleatAmp: 0.020, clearance: 0.036, seed: 3, colA: colOuterA, colB: colOuterB, foldCol: foldOuter, foldAmt: 0.16, rimMix: 0.55, pts: 3000, hair: 95, isGlass: true },
+      ],
+    };
+  }
+
+  // Default: 'kraft-pleat' (Architectural Kraft Diamond Wrap)
+  return {
+    type: 'sheets',
+    sheets: [
+      { kind: 'diamond', az: -1.57, span: 0.82, yShoulder: -0.26, peakBoost: 0.72, rFlare: 0.86, rOff: 0.004, pleatFreq: 6.5, pleatAmp: 0.015, clearance: 0.050, seed: 1, colA: colOuterA, colB: colOuterB, foldCol: foldOuter, foldAmt: 0.22, rimMix: 0.42, pts: 4400, hair: 110, isGlass: false },
+      { kind: 'diamond', az: -2.68, span: 0.66, yShoulder: -0.28, peakBoost: 0.52, rFlare: 0.85, rOff: 0.036, pleatFreq: 6.5, pleatAmp: 0.015, clearance: 0.048, seed: 2, colA: colOuterA, colB: colOuterB, foldCol: foldOuter, foldAmt: 0.22, rimMix: 0.42, pts: 3400, hair: 90, isGlass: false },
+      { kind: 'diamond', az: -0.46, span: 0.66, yShoulder: -0.28, peakBoost: 0.52, rFlare: 0.85, rOff: 0.036, pleatFreq: 6.5, pleatAmp: 0.015, clearance: 0.048, seed: 3, colA: colOuterA, colB: colOuterB, foldCol: foldOuter, foldAmt: 0.22, rimMix: 0.42, pts: 3400, hair: 90, isGlass: false },
+      { kind: 'apron', az: 2.12, span: 0.72, yDip: -0.42, wingRise: 0.30, rFlare: 0.88, rOff: 0.068, pleatFreq: 7.0, pleatAmp: 0.015, clearance: 0.052, seed: 4, colA: colOuterA, colB: colOuterB, foldCol: foldOuter, foldAmt: 0.20, rimMix: 0.42, pts: 3200, hair: 85, isGlass: false },
+      { kind: 'apron', az: 1.02, span: 0.72, yDip: -0.42, wingRise: 0.30, rFlare: 0.88, rOff: 0.104, pleatFreq: 7.0, pleatAmp: 0.015, clearance: 0.056, seed: 5, colA: colOuterA, colB: colOuterB, foldCol: foldOuter, foldAmt: 0.20, rimMix: 0.42, pts: 3200, hair: 85, isGlass: false },
+      { kind: 'ruffle', az: -1.57, span: 1.48, yBase: -0.06, amp: 0.12, scallopFreq: 13.0, rFlare: 0.78, rOff: -0.034, pleatFreq: 10.5, pleatAmp: 0.018, clearance: 0.034, seed: 6, colA: colInnerA, colB: colInnerB, foldCol: foldInner, foldAmt: 0.16, rimMix: 0.48, pts: 2800, hair: 85, isGlass: false },
+      { kind: 'ruffle', az: 1.57, span: 1.44, yBase: -0.22, amp: 0.10, scallopFreq: 13.0, rFlare: 0.76, rOff: -0.064, pleatFreq: 10.5, pleatAmp: 0.018, clearance: 0.030, seed: 7, colA: colInnerA, colB: colInnerB, foldCol: foldInner, foldAmt: 0.16, rimMix: 0.48, pts: 2600, hair: 80, isGlass: false },
+    ],
+  };
 }
+
