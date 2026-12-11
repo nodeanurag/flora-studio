@@ -461,4 +461,77 @@ if (isGiftMode) {
     if (autoOpenLetter) letterOverlay?.open(false);
   }
 
+  uiApi = mountStudio({
+    spec: initialSpec,
+    onChange: spec => {
+      syncScene(spec);
+      letterOverlay?.refresh();
+    },
+    viewport,
+    onCopyPng: copyPng,
+    onDownloadPng: downloadPng,
+    onCopyAscii: copyAscii,
+    onCopyGiftLink: async () => {
+      const hash = await encodeGiftHashAsync(initialSpec);
+      const url = `${location.origin}${location.pathname}${hash}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Gift link copied · paste it anywhere to send');
+      } catch {
+        location.hash = hash;
+        showToast('Gift link is in the address bar · copy it to send');
+      }
+      return url.length;
+    },
+    onExportPoster: exportPoster,
+    onPreviewGift: () => enterRecipientPreview(false),
+    onOpenLetter: composerMode => letterOverlay?.open(composerMode),
+    onRefreshLetter: () => {
+      letterOverlay?.refresh();
+      syncPhotoFrame();
+    },
+    onToast: showToast,
+  });
+
+  if (initialSpec.style === 'point-line') uiApi.setPointCount(countPoints(), 'pts');
+  else uiApi.setPointCount(threeRenderer?.triCount || 0, 'tris');
+
+  if (isLanding && landingEl) {
+    document.body.classList.add('mode-landing');
+    landingEl.style.display = 'block';
+    mountLandingPage({
+      rootEl: landingEl,
+      spec: initialSpec,
+      onSelectPreset: presetId => {
+        const next = createSpecFromPreset(presetId);
+        next.letter = { ...(initialSpec.letter || {}) };
+        Object.assign(initialSpec, next);
+        syncScene(initialSpec);
+        uiApi?.refreshTransport();
+      },
+      onEnterStudio: opts => leaveLandingToStudio(opts),
+      onPreviewSampleGift: () => {
+        const next = createSpecFromPreset('seoul-frosted');
+        const starter = LETTER_STARTERS[0];
+        next.letter = {
+          ...next.letter,
+          enabled: true,
+          template: 'burgundy-cherries',
+          to: initialSpec.letter?.to || starter.to,
+          body: initialSpec.letter?.body || starter.body,
+          from: initialSpec.letter?.from || starter.from,
+          monogram: initialSpec.letter?.monogram || 'A & S',
+        };
+        Object.assign(initialSpec, next);
+        syncScene(initialSpec);
+        enterRecipientPreview(true);
+      },
+    });
+    landingBaseline = JSON.stringify(initialSpec);
+    window.addEventListener('scroll', syncLandingScrollFade, { passive: true });
+    syncLandingScrollFade();
+  } else {
+    showStageHint();
+  }
 }
+
