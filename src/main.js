@@ -98,6 +98,7 @@ async function getTurnstileToken() {
     if (tsWidgetId == null) {
       tsWidgetId = ts.render(tsHost, {
         sitekey: TURNSTILE_SITE_KEY,
+        action: 'gift',
         execution: 'execute',
         appearance: 'interaction-only',
         callback: token => tsPending?.resolve(token),

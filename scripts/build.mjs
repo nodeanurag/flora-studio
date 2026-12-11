@@ -45,7 +45,7 @@ if (analyticsToken) {
 
 const turnstileKey = (process.env.CF_TURNSTILE_SITE_KEY || '').trim();
 if (turnstileKey) {
-  if (!/^0x[0-9A-Za-z]{20,64}$/.test(turnstileKey)) fail('CF_TURNSTILE_SITE_KEY does not look like a Turnstile site key');
+  if (!/^0x[0-9A-Za-z_-]{20,64}$/.test(turnstileKey)) fail('CF_TURNSTILE_SITE_KEY does not look like a Turnstile site key');
   const mainOut = join(out, 'src', 'main.js');
   const mainSrc = readFileSync(mainOut, 'utf8');
   if (!mainSrc.includes('__TURNSTILE_SITE_KEY__')) fail('src/main.js is missing the __TURNSTILE_SITE_KEY__ placeholder');

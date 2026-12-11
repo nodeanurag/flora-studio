@@ -97,9 +97,9 @@ function parseExpiry(raw, fallback = '1y') {
   return { valid: true, expiresAt: delta === null ? null : now + delta };
 }
 
-async function verifyTurnstile(token, request, env) {
+async function verifyTurnstile(token, request, env, expectedHostname) {
   if (!env.TURNSTILE_SECRET) return true;
-  if (typeof token !== 'string' || token.length < 1 || token.length > 4096) return false;
+  if (typeof token !== 'string' || token.length < 1 || token.length > 2048) return false;
   const form = new URLSearchParams();
   form.set('secret', env.TURNSTILE_SECRET);
   form.set('response', token);
@@ -108,11 +108,16 @@ async function verifyTurnstile(token, request, env) {
   try {
     const res = await fetch(TURNSTILE_VERIFY_URL, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      signal: AbortSignal.timeout(10_000),
       body: form,
     });
     if (!res.ok) return false;
     const outcome = await res.json();
-    return Boolean(outcome?.success);
+    if (!outcome?.success) return false;
+    if (expectedHostname && outcome.hostname !== expectedHostname) return false;
+    if (outcome.action && outcome.action !== 'gift') return false;
+    return true;
   } catch {
     return false;
   }
@@ -135,7 +140,7 @@ async function createGift(request, env, url) {
   const inspected = await inspectGift(gift.trim());
   if (!inspected) return json({ error: 'invalid_gift' }, 400);
 
-  const human = await verifyTurnstile(turnstile, request, env);
+  const human = await verifyTurnstile(turnstile, request, env, url.hostname);
   if (!human) return json({ error: 'turnstile_failed' }, 403);
 
   if (env.GIFT_LIMITER) {
