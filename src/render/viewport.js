@@ -85,5 +85,45 @@ export function createViewportController(stageEl, onStateChange) {
     state.zoomTarget = clamp(state.zoomTarget * Math.exp(-e.deltaY * 0.0011), 0.55, 2.6);
   }, { passive: false });
 
-  return { state };
+  function reset() {
+    state.yawTarget = Math.round(state.yawTarget / TAU) * TAU;
+    state.pitchTarget = 0;
+    state.zoomTarget = 1;
+    state.velYaw = 0;
+    state.velPitch = 0;
+    onStateChange?.('reset', state);
+  }
+
+  function toggleAutoSpin() {
+    state.autoSpin = !state.autoSpin;
+    onStateChange?.('autoSpin', state);
+    return state.autoSpin;
+  }
+
+  function togglePaused() {
+    state.paused = !state.paused;
+    onStateChange?.('paused', state);
+    return state.paused;
+  }
+
+  function step(dt, t) {
+    if (!state.paused && state.autoSpin && !state.dragging) {
+      state.yawTarget += 0.18 * dt;
+    }
+    if (!state.dragging) {
+      state.yawTarget += state.velYaw;
+      state.pitchTarget = clamp(state.pitchTarget + state.velPitch, -1.15, 1.15);
+      state.velYaw *= 0.92;
+      state.velPitch *= 0.92;
+    }
+    state.yaw += (state.yawTarget - state.yaw) * 0.14;
+    state.pitch += (state.pitchTarget - state.pitch) * 0.14;
+    state.zoom += (state.zoomTarget - state.zoom) * 0.12;
+
+    const ay = state.yaw + (state.autoSpin ? 0 : Math.sin(t * 0.23) * 0.05);
+    const ax = state.pitch + Math.sin(t * 0.17 + 1) * 0.025;
+    return { ay, ax, zoom: state.zoom };
+  }
+
+  return { state, step, reset, toggleAutoSpin, togglePaused };
 }
