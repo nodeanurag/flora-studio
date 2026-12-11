@@ -201,3 +201,22 @@ export function hashPasscode(answer) {
   return clean ? hashString(clean).toString(16) : '';
 }
 
+export const PIXEL_PALETTES = {
+  full: { id: 'full', name: 'Rich 16-Bit', mode: 0 },
+  sakura: { id: 'sakura', name: 'Sakura', mode: 1 },
+  gameboy: { id: 'gameboy', name: 'Pocket LCD', mode: 2 },
+  twilight: { id: 'twilight', name: 'Twilight', mode: 3 },
+};
+
+export const ASCII_MODES = {
+  flora: { id: 'flora', name: 'Flora Color' },
+  sky: { id: 'sky', name: 'Sky Cyan' },
+  amber: { id: 'amber', name: 'Amber' },
+};
+
+export const LIGHTING_MOODS = {
+  studio: { id: 'studio', name: 'Studio', keyCol: '#fff8f5', rimCol: '#c4d8ff', bg: '#050508' },
+  golden: { id: 'golden', name: 'Golden', keyCol: '#ffd199', rimCol: '#ff94b8', bg: '#0a0506' },
+  moonlight: { id: 'moonlight', name: 'Moonlight', keyCol: '#d6e4ff', rimCol: '#9980ff', bg: '#04060d' },
+};
+
