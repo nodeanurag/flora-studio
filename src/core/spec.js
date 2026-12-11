@@ -516,3 +516,76 @@ export const PRESETS = [
   },
 ];
 
+export function createSpecFromPreset(presetId = 'mixed-360') {
+  const p = PRESETS.find(x => x.id === presetId) || PRESETS[0];
+  const th = COLOR_THEMES[p.theme];
+  const slots = buildSlotsForLayout(p.layout, p.theme, p.forceSpecies);
+  if (Array.isArray(p.slotSpecies)) {
+    slots.forEach((sl, idx) => {
+      const sp = p.slotSpecies[idx % p.slotSpecies.length];
+      if (SPECIES[sp]) {
+        sl.species = sp;
+        const cols = resolveThemeColors(p.theme, sp, idx);
+        sl.primary = cols.primary;
+        sl.rim = cols.rim;
+        sl.accent = cols.accent;
+      }
+    });
+  }
+  return {
+    preset: p.id,
+    layout: p.layout,
+    theme: p.theme,
+    cover: p.cover,
+    wrapTint: th.wrapTint,
+    wrapInner: th.wrapInner,
+    ribbon: p.ribbon,
+    ribbonTint: th.ribbonTint,
+    fillers: { buds: true, babys: true, leaves: true, eucalyptus: true, lavender: false, fern: false, ...p.fillers },
+    slots,
+    fx: {
+      pointScale: 1.0,
+      hairAmp: 1.0,
+      connAlpha: 0.15,
+      flowSpeed: 1.0,
+      bloom: 0.35,
+      sheen: 0.85,
+      mood: 'studio',
+      pixelSize: 4,
+      pixelPalette: 'full',
+      pixelDither: 1.0,
+      asciiCols: 112,
+      asciiMode: 'flora',
+      inkStrength: 0.45,
+      risoPalette: 'coral-cobalt',
+      printGrain: 0.65,
+    },
+    style: 'point-line',
+    note: '',
+    letter: createDefaultLetter(),
+  };
+}
+
+export function applyThemeToSpec(spec, themeId) {
+  const th = COLOR_THEMES[themeId] || COLOR_THEMES['garden-crimson'];
+  spec.theme = th.id;
+  spec.wrapTint = th.wrapTint;
+  spec.wrapInner = th.wrapInner;
+  spec.ribbonTint = th.ribbonTint;
+  spec.slots.forEach((sl, idx) => {
+    const cols = resolveThemeColors(th.id, sl.species, idx);
+    sl.primary = cols.primary;
+    sl.rim = cols.rim;
+    sl.accent = cols.accent;
+  });
+}
+
+export function applyLayoutToSpec(spec, layoutId) {
+  const layout = LAYOUTS[layoutId] || LAYOUTS.dome;
+  const oldSlots = spec.slots || [];
+  const allSame = oldSlots.length > 1 && oldSlots.every(s => s.species === oldSlots[0].species);
+  const forced = allSame ? oldSlots[0].species : null;
+  spec.layout = layout.id;
+  spec.slots = buildSlotsForLayout(layout.id, spec.theme, forced);
+}
+
