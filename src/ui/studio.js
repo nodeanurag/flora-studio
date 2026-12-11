@@ -536,5 +536,100 @@ export function mountStudio({
     root.append(sExp);
   }
 
+  function makeFieldLabel(text, inputEl) {
+    const wrap = el('label', 'field-group');
+    wrap.append(el('span', 'field-label', text), inputEl);
+    return wrap;
+  }
+
+  function buildPhotoSection(lt, syncLetter) {
+    const sPhoto = makeSection('Photo', lt.photo ? `${Math.round(photoBytes(lt.photo) / 1024)} KB` : 'Optional');
+    const file = el('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.hidden = true;
+
+    const takeFile = async f => {
+      if (!f) return;
+      if (!/^image\//.test(f.type || '')) { onToast('That file is not an image'); return; }
+      onToast('Shrinking your photo…');
+      try {
+        const out = await compressPhoto(f);
+        lt.photo = out.dataUrl;
+        syncLetter(true);
+        onToast(`Photo added · ${Math.round(out.bytes / 1024)} KB in the link`);
+      } catch {
+        onToast('Could not read that photo. Try a JPG or PNG.');
+      }
+    };
+    file.addEventListener('change', () => { takeFile(file.files?.[0]); file.value = ''; });
+
+    const ICON_IMG = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></g></svg>';
+    const ICON_SWAP = '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a6 6 0 0 1 10.5-3.5L16 6"/><path d="M16 2.5V6h-3.5"/><path d="M16 12a6 6 0 0 1-10.5 3.5L4 14"/><path d="M4 17.5V14h3.5"/></g></svg>';
+    const ICON_TRASH = '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M8 5.5V4h4v1.5M5.5 5.5l.7 10.2a1.5 1.5 0 0 0 1.5 1.3h4.6a1.5 1.5 0 0 0 1.5-1.3l.7-10.2"/></g></svg>';
+
+    const wireDrop = target => {
+      target.addEventListener('dragover', e => { e.preventDefault(); target.classList.add('is-over'); });
+      target.addEventListener('dragleave', () => target.classList.remove('is-over'));
+      target.addEventListener('drop', e => {
+        e.preventDefault();
+        target.classList.remove('is-over');
+        takeFile(e.dataTransfer?.files?.[0]);
+      });
+    };
+
+    if (!lt.photo) {
+      const drop = el('button', 'photo-drop');
+      drop.type = 'button';
+      const icon = el('span', 'photo-drop-icon');
+      icon.innerHTML = ICON_IMG;
+      const copy = el('span', 'photo-drop-copy');
+      copy.append(el('span', 'photo-drop-title', 'Add a photo'), el('span', 'photo-drop-sub', 'Click or drop an image'));
+      drop.append(icon, copy, el('span', 'photo-drop-chip', 'Browse'));
+      drop.addEventListener('click', () => file.click());
+      wireDrop(drop);
+      sPhoto.append(drop, file, el('p', 'photo-hint', 'It appears beside the bouquet and taped to the letter.'));
+      return sPhoto;
+    }
+
+    const card = el('div', 'photo-card');
+    const img = el('img');
+    img.src = lt.photo;
+    img.alt = lt.photoCaption || 'Attached photo';
+    const actions = el('div', 'photo-card-actions');
+    const iconBtn = (svg, label, fn) => {
+      const b = el('button', 'photo-card-btn');
+      b.type = 'button';
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      b.innerHTML = svg;
+      b.addEventListener('click', fn);
+      return b;
+    };
+    actions.append(
+      iconBtn(ICON_SWAP, 'Replace photo', () => file.click()),
+      iconBtn(ICON_TRASH, 'Remove photo', () => {
+        lt.photo = '';
+        lt.photoCaption = '';
+        syncLetter(true);
+        onToast('Photo removed');
+      }),
+    );
+    card.append(img, actions);
+    wireDrop(card);
+
+    const cap = el('input', 'text-input photo-caption');
+    cap.type = 'text';
+    cap.maxLength = 60;
+    cap.placeholder = 'Add a caption…';
+    cap.value = lt.photoCaption || '';
+    cap.setAttribute('aria-label', 'Photo caption');
+    cap.addEventListener('input', e => {
+      lt.photoCaption = e.target.value;
+      syncLetter(false);
+    });
+    sPhoto.append(card, cap, file, el('p', 'photo-hint', 'Sent inside the gift link. Very long links can break in Discord or SMS.'));    return sPhoto;
+  }
+
   return {};
 }
