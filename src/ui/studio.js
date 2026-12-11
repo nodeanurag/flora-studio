@@ -803,6 +803,53 @@ export function mountStudio({
       root.append(sMsg);
       root.append(buildPhotoSection(lt, syncLetter));
 
+      const sTypo = makeSection('Typography & Ink');
+      addOptionGrid(sTypo, Object.values(LETTER_FONTS), {
+        spanFirst: true,
+        isActive: fn => lt.font === fn.id,
+        decorate: (b, fn) => {
+          b.textContent = fn.name;
+          b.style.fontFamily = fn.css;
+          if (fn.style) b.style.fontStyle = fn.style;
+        },
+        onPick: fn => { lt.font = fn.id; syncLetter(true); },
+      });
+
+      const inkRow = el('div', 'ink-row');
+      inkRow.style.marginTop = '10px';
+      const paperTpl = resolveTemplate(lt.template);
+      Object.values(LETTER_INKS).forEach(ik => {
+        const readable = inkWorksOn(ik.hex, paperTpl);
+        const b = el('button', `ink-dot-btn${lt.ink === ik.hex && readable ? ' is-active' : ''}`);
+        b.type = 'button';
+        b.disabled = !readable;
+        b.title = readable ? ik.name : `${ik.name} is too faint on ${paperTpl.name}`;
+        b.setAttribute('aria-label', b.title);
+        b.style.background = ik.hex;
+        b.addEventListener('click', () => {
+          lt.ink = ik.hex;
+          syncLetter(true);
+        });
+        inkRow.append(b);
+      });
+      const bMatch = el('button', 'opt-btn is-center lt-match-btn', 'Match Bouquet Palette');
+      bMatch.type = 'button';
+      bMatch.addEventListener('click', () => {
+        const th = COLOR_THEMES[spec.theme] || COLOR_THEMES['garden-crimson'];
+        lt.sealColor = spec.slots[0]?.primary || th.ribbonTint || '#8c1722';
+        lt.envelope = spec.theme === 'moonlight' ? 'midnight' : (spec.theme === 'bridal' ? 'sage' : (spec.theme === 'pink-white' ? 'ivory' : 'kraft'));
+        syncLetter(true);
+        onToast('Matched seal & envelope to bouquet');
+      });
+      inkRow.append(bMatch);
+      sTypo.append(inkRow);
+      if (!inkWorksOn(lt.ink || '#2c1d18', paperTpl)) {
+        sTypo.append(el('div', 'ink-note', 'Your ink was too faint for this paper, so a readable one is used instead.'));
+      }
+      root.append(sTypo);
+      return;
+    }
+
   }
   return {};
 }
