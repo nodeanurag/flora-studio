@@ -574,3 +574,137 @@ function addCoverMesh(opaqueAcc, frostAcc, glassAcc, waist, coverId, wrapTintHex
   }
 }
 
+export function buildBouquetMeshes(spec, coarse = false) {
+  const layout = LAYOUTS[spec.layout] || LAYOUTS.dome;
+  const opaque = makeAcc();
+  const frost = makeAcc();
+  const glass = makeAcc();
+  const waist = layout.waist;
+
+  // 1. Flowers
+  spec.slots.forEach((slot, idx) => {
+    const lSlot = layout.slots[idx];
+    const rng = createRng(hashString(`mesh:${layout.id}:${idx}:${slot.species}:${coarse}`));
+    buildSlotMesh(opaque, slot, lSlot, coarse, rng);
+  });
+
+  // 2. Stems
+  const stemRng = createRng(hashString(`meshStems:${layout.id}`));
+  layout.slots.forEach(s => {
+    const ax = norm(s.axis);
+    const top = [s.pos[0] - ax[0] * 0.14, s.pos[1] - ax[1] * 0.14, s.pos[2] - ax[2] * 0.14];
+    const tie = [waist[0] + stemRng.rnd(-0.04, 0.04), waist[1], waist[2] + stemRng.rnd(-0.04, 0.04)];
+    const bot = [s.pos[0] * -0.22, -1.78, s.pos[2] * -0.18];
+    addStemMesh(opaque, top, tie, bot, 0.021, coarse ? 6 : 12);
+  });
+  if (spec.fillers.buds && layout.buds) {
+    layout.buds.forEach(bd => {
+      const tie = [waist[0] + stemRng.rnd(-0.03, 0.03), waist[1], waist[2] + stemRng.rnd(-0.03, 0.03)];
+      addStemMesh(opaque, bd.pos, tie, bd.bot, 0.017, coarse ? 6 : 10);
+    });
+  }
+
+  // 3. Fillers
+  const primaryCol = hexToRgb(spec.slots[0]?.primary || '#d61448');
+  const rimCol = hexToRgb(spec.slots[0]?.rim || '#ffe2eb');
+  const fillerRng = createRng(hashString(`meshFillers:${layout.id}`));
+  if (spec.fillers.buds && layout.buds) {
+    layout.buds.forEach((bd, bi) => {
+      addBudMesh(opaque, frame(bd.pos, bd.axis), bd.L, [0.28, 0.46, 0.14], bi % 2 === 0 ? primaryCol : mix3(rimCol, primaryCol, 0.35), coarse);
+    });
+  }
+  if (spec.fillers.leaves && layout.leaves > 0) {
+    const leafStyle = {
+      color: (u, _v, av) => {
+        const c = mix3([0.10, 0.28, 0.10], [0.34, 0.56, 0.22], 0.3 + 0.5 * u);
+        return av < 0.08 ? mix3(c, [0.45, 0.68, 0.32], 0.55) : c;
+      },
+    };
+    for (let i = 0; i < layout.leaves; i++) {
+      const a = i * TAU / layout.leaves + 0.18;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const fr = frame([ca * 0.42 * layout.coverScale, -0.15, sa * 0.42 * layout.coverScale], [ca * 0.80, 0.50, sa * 0.80]);
+      addPetalMesh(opaque, fr, {
+        L: 0.52 * Math.max(0.85, layout.coverScale), W: 0.52 * Math.max(0.85, layout.coverScale) * 0.14, az: a,
+        phi0: 0.88, a1: 0.36, a2: 0.18, tw: 0.2 * (i % 2 ? 1 : -1), bend: 0, k: 0.42, ruf: 0.04, fr: 8, ph: i,
+      }, leafStyle, coarse ? 5 : 10, coarse ? 2 : 4, fillerRng, coarse);
+    }
+  }
+  if (spec.fillers.eucalyptus && layout.eucalyptus) {
+    const euStyle = { color: (u, _v, av) => mix3([0.18, 0.40, 0.35], [0.54, 0.74, 0.66], 0.3 + 0.5 * u + 0.2 * av) };
+    layout.eucalyptus.forEach(eu => {
+      const pts = [], radii = [];
+      for (let i = 0; i <= 8; i++) {
+        const t = i / 8, m = 1 - t;
+        pts.push([0, 1, 2].map(q => m * m * eu.p0[q] + 2 * m * t * eu.ctrl[q] + t * t * eu.p2[q]));
+        radii.push(0.011);
+      }
+      addTubeMesh(opaque, pts, radii, 4, () => [0.22, 0.38, 0.32], true);
+      for (let k = 1; k <= 7; k++) {
+        const t = 0.20 + 0.76 * (k / 7), m = 1 - t;
+        const pos = [0, 1, 2].map(q => m * m * eu.p0[q] + 2 * m * t * eu.ctrl[q] + t * t * eu.p2[q]);
+        const tan = norm([0, 1, 2].map(q => 2 * m * (eu.ctrl[q] - eu.p0[q]) + 2 * t * (eu.p2[q] - eu.ctrl[q])));
+        const side = norm(cross(tan, [0, 1, 0]));
+        const lSize = 0.15 * (1.15 - 0.55 * t);
+        for (const sgn of [-1, 1]) {
+          const fr = frame(pos, [side[0] * sgn + tan[0] * 0.4, 0.35, side[2] * sgn + tan[2] * 0.4]);
+          addPetalMesh(opaque, fr, {
+            L: lSize, W: lSize * 0.52, az: 0, p1: 0.52, p2: 0.44, keel: 0.02,
+            phi0: 0.9, a1: 0.2, a2: 0, tw: sgn * 0.25, bend: 0, k: -0.15, ruf: 0.04, fr: 8, ph: 0,
+          }, euStyle, coarse ? 3 : 5, coarse ? 2 : 3, fillerRng, coarse);
+        }
+      }
+    });
+  }
+  if (spec.fillers.babys && layout.babys) {
+    layout.babys.forEach(bb => {
+      const fr = frame(bb.pos, bb.axis);
+      const L = bb.L;
+      const tips = [[0, 0, L], [0.28 * L, 0.18 * L, 0.84 * L], [-0.26 * L, 0.20 * L, 0.78 * L], [0.14 * L, -0.26 * L, 0.72 * L], [-0.18 * L, -0.20 * L, 0.62 * L]];
+      tips.forEach(tip => {
+        const ctrl = [tip[0] * 0.4, tip[1] * 0.4, tip[2] * 0.55];
+        const pts = [], radii = [];
+        for (let i = 0; i <= 4; i++) {
+          const t = i / 4, m = 1 - t;
+          pts.push(fr.pt([2 * m * t * ctrl[0] + t * t * tip[0], 2 * m * t * ctrl[1] + t * t * tip[1], 2 * m * t * ctrl[2] + t * t * tip[2]]));
+          radii.push(0.006 * L);
+        }
+        addTubeMesh(opaque, pts, radii, 3, () => [0.28, 0.48, 0.24], true);
+        const wTip = fr.pt(tip);
+        const fFr = frame(wTip, fr.dir([tip[0] * 0.5, tip[1] * 0.5, L]));
+        addEllipsoidMesh(opaque, wTip, fFr.X, fFr.Y, fFr.Z, L * 0.09, L * 0.09, L * 0.045, [0.99, 0.97, 1.0], 4, 5);
+      });
+    });
+  }
+
+  if (spec.fillers.lavender && layout.lavender) {
+    layout.lavender.forEach(lv => {
+      addLavenderMesh(opaque, frame(lv.pos, lv.axis), lv.L, coarse);
+    });
+  }
+  if (spec.fillers.fern && layout.fern) {
+    layout.fern.forEach(fn => {
+      addFernMesh(opaque, fn.p0, fn.ctrl, fn.p2, coarse, fillerRng);
+    });
+  }
+
+  // 4. Ribbon & Cover
+  addRibbonMesh(opaque, frost, waist, spec.ribbon, spec.ribbonTint, layout.coverScale, coarse);
+  const envAt = buildRadialEnvelope([opaque.pos], 3);
+  addCoverMesh(opaque, frost, glass, waist, spec.cover, spec.wrapTint, spec.wrapInner, layout.coverScale, envAt, coarse);
+
+  const toTyped = accObj => ({
+    pos: new Float32Array(accObj.pos),
+    norm: new Float32Array(accObj.norm),
+    col: new Float32Array(accObj.col),
+    idx: new Uint32Array(accObj.idx),
+    wirePos: new Float32Array(accObj.wirePos),
+    wireCol: new Float32Array(accObj.wireCol),
+  });
+
+  return {
+    opaque: toTyped(opaque),
+    frost: toTyped(frost),
+    glass: toTyped(glass),
+  };
+}
