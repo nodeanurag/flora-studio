@@ -272,3 +272,78 @@ function syncPhotoFrame() {
   photoFrameEl.replaceChildren(buildPolaroid(lt.photo, lt.photoCaption, 'photo-frame-print'));
 }
 
+function mountGiftTransport() {
+  const tr = document.querySelector('.transport');
+  if (!tr) return;
+  tr.replaceChildren();
+  const mk = (id, text, cls, fn, key = '') => {
+    const b = document.createElement('button');
+    b.id = id;
+    b.type = 'button';
+    b.className = `pill-btn${cls ? ` ${cls}` : ''}`;
+    const lbl = document.createElement('span');
+    lbl.className = 'pill-lbl';
+    lbl.textContent = text;
+    b.append(lbl);
+    if (key) {
+      const k = document.createElement('kbd');
+      k.textContent = key;
+      b.append(k);
+    }
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const sep = () => {
+    const s = document.createElement('span');
+    s.className = 'transport-sep';
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  };
+  const narrow = window.innerWidth < 720;
+  const nodes = [];
+  if (hasAttachedLetter(initialSpec)) {
+    nodes.push(mk('btnGiftEnv', narrow ? 'Letter' : 'Open letter', 'is-primary', () => letterOverlay?.open(false)), sep());
+  }
+  const bTurn = mk('btnGiftTurn', 'Turn', `is-toggle${viewport.state.autoSpin ? ' is-active' : ''}`, toggleGiftTurn, 'A');
+  const bPause = mk('btnGiftPause', 'Pause', '', toggleGiftPause, 'Space');
+  const bReset = mk('btnGiftReset', 'Reset', '', () => viewport.reset(), 'R');
+  const bPng = mk('btnGiftPng', narrow ? 'PNG' : 'Save PNG', '', downloadPng);
+  const bPoster = mk('btnGiftPoster', 'Poster', '', exportPoster);
+  nodes.push(bTurn, bPause, bReset, sep(), bPng);
+  if (hasAttachedLetter(initialSpec)) nodes.push(bPoster);
+  tr.append(...nodes);
+}
+
+function toggleGiftTurn() {
+  const on = viewport.toggleAutoSpin();
+  document.getElementById('btnGiftTurn')?.classList.toggle('is-active', on);
+}
+
+function toggleGiftPause() {
+  const p = viewport.togglePaused();
+  const b = document.getElementById('btnGiftPause');
+  if (!b) return;
+  b.classList.toggle('is-active', p);
+  const lbl = b.querySelector('.pill-lbl');
+  if (lbl) lbl.textContent = p ? 'Play' : 'Pause';
+}
+
+let stageHintTimer = 0;
+function showStageHint() {
+  const hint = document.getElementById('stageHint');
+  if (!hint || hint.dataset.shown) return;
+  hint.dataset.shown = '1';
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  hint.textContent = touch ? 'Drag to turn · pinch to zoom' : 'Drag to turn · scroll to zoom';
+  hint.classList.add('is-visible');
+  const hide = () => {
+    clearTimeout(stageHintTimer);
+    hint.classList.remove('is-visible');
+    stageEl.removeEventListener('pointerdown', hide);
+  };
+  stageEl.addEventListener('pointerdown', hide);
+  stageHintTimer = setTimeout(hide, 5200);
+}
+
+syncScene(initialSpec);
+
