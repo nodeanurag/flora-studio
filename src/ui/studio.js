@@ -721,6 +721,88 @@ export function mountStudio({
       return;
     }
 
+    if (activeLetterSubTab === 'write') {
+      const sMsg = makeSection('Message Draft');
+      const starters = el('div', 'grid-2');
+      LETTER_STARTERS.forEach(st => {
+        const b = el('button', 'opt-btn is-center is-compact', st.name);
+        b.type = 'button';
+        b.title = `Insert "${st.name}" starter`;
+        b.addEventListener('click', () => {
+          lt.enabled = true;
+          lt.to = st.to;
+          lt.body = st.body;
+          lt.from = st.from;
+          syncLetter(true);
+          onToast(`Inserted ${st.name} draft`);
+        });
+        starters.append(b);
+      });
+      sMsg.append(starters);
+
+      const fStack = el('div', 'stack');
+      fStack.style.marginTop = '10px';
+      const inTitle = el('input', 'text-input lt-sync-input');
+      inTitle.type = 'text';
+      inTitle.maxLength = 60;
+      inTitle.dataset.ltField = 'headerText';
+      inTitle.placeholder = resolveTemplate(lt.template).defaultHeader || 'Optional title at the top';
+      inTitle.value = lt.headerText || '';
+      inTitle.addEventListener('input', e => {
+        lt.headerText = e.target.value;
+        syncLetter(false);
+      });
+      const inTo = el('input', 'text-input lt-sync-input');
+      inTo.type = 'text';
+      inTo.dataset.ltField = 'to';
+      inTo.placeholder = 'My favorite person,';
+      inTo.value = lt.to || '';
+      inTo.addEventListener('input', e => {
+        lt.enabled = true;
+        lt.to = e.target.value;
+        syncLetter(false);
+      });
+      const inBody = el('textarea', 'text-input lt-sidebar-area lt-sync-input');
+      inBody.rows = 4;
+      inBody.dataset.ltField = 'body';
+      inBody.placeholder = 'Type your message or click "Write on Page"...';
+      inBody.value = lt.body || '';
+      inBody.addEventListener('input', e => {
+        lt.enabled = true;
+        lt.body = e.target.value;
+        syncLetter(false);
+      });
+      const inFrom = el('input', 'text-input lt-sync-input');
+      inFrom.type = 'text';
+      inFrom.dataset.ltField = 'from';
+      inFrom.placeholder = 'Always yours';
+      inFrom.value = lt.from || '';
+      inFrom.addEventListener('input', e => {
+        lt.enabled = true;
+        lt.from = e.target.value;
+        syncLetter(false);
+      });
+      const inFooter = el('input', 'text-input lt-sync-input');
+      inFooter.type = 'text';
+      inFooter.maxLength = 60;
+      inFooter.dataset.ltField = 'footerText';
+      inFooter.placeholder = 'Optional ribbon caption';
+      inFooter.value = lt.footerText || '';
+      inFooter.addEventListener('input', e => {
+        lt.footerText = e.target.value;
+        syncLetter(false);
+      });
+      fStack.append(
+        makeFieldLabel('Title', inTitle),
+        makeFieldLabel('Recipient Greeting', inTo),
+        makeFieldLabel('Letter Body', inBody),
+        makeFieldLabel('Sign-Off', inFrom),
+        makeFieldLabel('Ribbon Caption', inFooter),
+      );
+      sMsg.append(fStack);
+      root.append(sMsg);
+      root.append(buildPhotoSection(lt, syncLetter));
+
   }
   return {};
 }
