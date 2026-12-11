@@ -3,6 +3,8 @@ handoff.md
 *.handoff.md
 notes/
 .design-refs/
+step.md
+backend-plan.md
 
 # Local test output and scratch folders
 .tmpcheck/
