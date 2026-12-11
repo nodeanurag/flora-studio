@@ -216,3 +216,25 @@ export function addStamens(fr, L, count, hasPistil, cfg, rng, outPts) {
   }
 }
 
+export function addBud(fr, L, colBase, colTip, rng, outPts, outHair, outSamples) {
+  const { rand, rnd } = rng;
+  for (let i = 0; i < 2400; i++) {
+    const s = rand(), th = rnd(0, TAU), rib = Math.cos(3 * th);
+    const rad = 0.18 * L * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.72)), 0.8) * (1 + 0.1 * rib);
+    const p = fr.pt([rad * Math.cos(th), rad * Math.sin(th), s * L]);
+    const n = fr.dir(norm([Math.cos(th), Math.sin(th), 0.25 - s * 0.5]));
+    let c = mix3(colBase, colTip, smooth(0.08, 0.62, s));
+    if (rib < -0.75) c = mix3(c, [0.24, 0.38, 0.12], 0.55);
+    const sh = (0.36 + 0.76 * lightAt(n[0], n[1], n[2])) * rnd(0.85, 1.14);
+    put(outPts, p[0], p[1], p[2], Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+    if (outSamples && i % 20 === 0) outSamples.push(p);
+    if (i % 34 === 0) {
+      const d = fr.dir(norm([Math.cos(th) + rnd(-0.4, 0.4), Math.sin(th) + rnd(-0.4, 0.4), rnd(-0.3, 0.5)]));
+      const len = L * rnd(0.02, 0.05);
+      const seed = rand();
+      put(outHair, p[0], p[1], p[2], colTip[0], colTip[1], colTip[2], d[0] * len, d[1] * len, d[2] * len, seed, 0);
+      put(outHair, p[0], p[1], p[2], 1, 1, 0.94, d[0] * len, d[1] * len, d[2] * len, seed, 1);
+    }
+  }
+}
+
