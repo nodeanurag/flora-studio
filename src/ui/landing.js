@@ -293,4 +293,43 @@ export function mountLandingPage({ rootEl, spec, onSelectPreset, onEnterStudio, 
     stripEl.append(b);
   });
 
+  // The fanned letters are heavy SVG; build them only when the section is near the viewport.
+  const fanEl = rootEl.querySelector('.letter-fan');
+  const buildFan = () => {
+    if (fanEl.childElementCount) return;
+    SAMPLE_LETTERS.forEach((lt, i) => {
+      const host = document.createElement('div');
+      host.className = `fan-card fan-card--${i}`;
+      fanEl.append(host);
+      renderLetterSheetDOM(host, { letter: { ruling: 'none', ...lt }, readOnly: true });
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { buildFan(); io.disconnect(); }
+    }, { rootMargin: '600px 0px' });
+    io.observe(fanEl);
+  } else {
+    buildFan();
+  }
+
+  rootEl.querySelectorAll('[data-enter-tab]').forEach(btn => {
+    btn.addEventListener('click', () => onEnterStudio?.({ tab: btn.dataset.enterTab }));
+  });
+
+  rootEl.querySelectorAll('[data-enter-style]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      onEnterStudio?.({ tab: 'style', style: btn.dataset.enterStyle });
+    });
+  });
+
+  rootEl.querySelectorAll('[data-preview-gift]').forEach(btn => {
+    btn.addEventListener('click', () => onPreviewSampleGift?.());
+  });
+
+  const hint = rootEl.querySelector('.hero-orbit-hint');
+  const hideHint = () => hint?.classList.add('is-gone');
+  document.getElementById('stage')?.addEventListener('pointerdown', hideHint, { once: true });
+  setTimeout(hideHint, 9000);
 }
