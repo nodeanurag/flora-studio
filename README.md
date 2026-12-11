@@ -69,8 +69,10 @@ The app then asks the site's Worker to save that text and copies a **short link*
 https://your-site.example/g/Ab3dE6gH
 ```
 
-- A short link's ID is a hash of the gift, so copying the same gift twice gives the same link. Opening it loads the gift from the Worker and shows it exactly like the long link.
-- If short links are unavailable (no storage set up, rate limit reached, or you're offline), the app copies the long link and says so. Long links never need the server: the part after `#` is not sent to it.
+- A short link uses a random 8-character ID so you can update or delete the gift later without changing its link. Copying the same unchanged gift twice in one session reuses that ID.
+- Choose how long a short link lasts (**30 days**, **1 year** by default, or **Never**). Expired links stop opening and are cleaned up daily.
+- Previously copied links are listed under **Letter → Seal & Send → Sent Links**, where you can copy, overwrite (`Update`), or `Delete` them using a private edit token saved in your browser.
+- If short links are unavailable (no database set up, Turnstile check fails, rate limit reached, or you're offline), the app copies the long link and says so. Long links never need the server: the part after `#` is not sent to it.
 - If you added a photo, it comes after a `~`. The photo is resized and re-encoded in the browser (WebP, with a JPEG fallback) to about 40 KB or less.
 - Every shared link opens **view-only**. The recipient sees the bouquet, the letter, and the photo, with play, pause, and turntable controls. They never see the editor.
 - Older link formats (`#g=`, `#g0=`, and `#b=`) still open, also view-only.
@@ -91,7 +93,7 @@ Long letters and photos are mostly text and image data, which can't shrink much.
 ## Privacy
 
 - Nothing you type or upload is sent anywhere until you click **Copy gift link**.
-- **Short links store your gift on the server.** When you copy a gift link, the full gift (bouquet, letter, seal question hash, and photo, if any) is sent to this site's Cloudflare Worker and saved in Cloudflare Workers KV under the short link's ID. It is kept **with no expiry**, and there is no way to delete it from the app. Anyone with the short link can open it. The Worker stores no name, account, or cookie with it. To keep a gift off the server, use a deployment without the `GIFTS` storage; the app then copies the long link, which lives only in the URL.
+- **Short links store your gift in Cloudflare D1.** When you copy a gift link, the full gift (bouquet, letter, seal question hash, and compressed photo, if any) is checked by **Cloudflare Turnstile** and saved in this site's D1 SQLite database under a random short ID. Each gift keeps your chosen expiry (**30 days**, **1 year**, or **never**), a hashed edit token so only your browser can update or delete it, and an anonymous open count with first-opened timestamp. No name, account, or cookie is stored with it. To keep a gift off the server, use a deployment without the `DB` binding; the app then copies the long link, which lives only in the URL.
 - **Visit counter.** Each page load sends one request to [Abacus](https://abacus.jasoncameron.dev), a free counter API. The request carries no cookies, no referrer, and none of your bouquet, letter, or photo. Like any web request, it reveals your IP address to that service. A browser tab is counted once per session, and visits from `localhost` are never counted. If the service is down, the count is simply hidden.
 - Drafts live only in your browser's `localStorage`. Clearing site data deletes them.
 - Photos are processed on your device. The only copy that leaves it is the compressed one inside the gift you choose to send.
@@ -258,33 +260,30 @@ This applies the same headers, CSP, `/studio` redirect, and 404 page as producti
 
 ### Turn on short gift links
 
-Short links need a Workers KV namespace bound to the Worker as `GIFTS`. Until you add it, the Worker answers `503` for `/api/gift` and the app copies long links. Everything else works without it.
+Short links use a Cloudflare **D1** SQLite database bound as `DB` (already configured in `wrangler.toml`) and a **Cloudflare Turnstile** widget to stop automated spam. Until the `DB` binding and schema migration exist, the Worker answers `503` for `/api/gift` and the app copies long links. Everything else works without it.
 
-**In the dashboard (works with Option A):**
+**Setup steps:**
 
-1. Open **Storage & Databases → Workers KV → Create instance**. Name it `GIFTS` (any name works) and create it.
-2. Copy its **ID** from the KV list.
-3. In `wrangler.toml`, uncomment the `[[kv_namespaces]]` block and paste the ID:
+1. **Create the D1 database.** Run `npx wrangler d1 create flora` (or **Storage & Databases → D1 SQL Database → Create** in the dashboard) and put its `database_id` under `[[d1_databases]]` in `wrangler.toml`.
+2. **Create a Turnstile widget** (**Turnstile → Add widget**) for your production hostname and `localhost`. The widget has two keys, and they go in two different places:
 
-   ```toml
-   [[kv_namespaces]]
-   binding = "GIFTS"
-   id = "your-namespace-id"
+   | Key | Where it goes | Used by |
+   | --- | --- | --- |
+   | **Secret Key** | Worker secret `TURNSTILE_SECRET` (**Workers & Pages → flora-studio → Settings → Variables and secrets**) | The Worker, to verify tokens |
+   | **Site Key** | Build variable `CF_TURNSTILE_SITE_KEY` (**Settings → Build → Variables and secrets**) | The build, which injects it into `dist/` |
+
+   The site key never lives in this repository: `src/main.js` carries a placeholder and the build replaces it. Local builds keep the placeholder, skip Turnstile, and copy long links.
+3. **Deploy** (`npm run deploy` or push to `main`).
+4. **Apply the schema once** to the remote database:
+
+   ```bash
+   npx wrangler d1 migrations apply flora --remote
    ```
 
-4. Commit and push, or run `npm run deploy`. The deploy log lists `env.GIFTS (KV Namespace)` among the bindings.
+Rate limiting needs no setup. `wrangler.toml` declares a `GIFT_LIMITER` binding that lets each IP address save 10 new gifts per minute. The Worker also rejects requests from other sites, failed Turnstile tokens, bodies over 72 KB (or gifts over 64 KB), and anything that isn't a well-formed `#g2=` gift.
 
-**From the command line:**
+To check it after deploying, copy a gift link in the studio. You should get a link like `https://<your-site>/g/Ab3dE6gH`, and opening it should load your bouquet, letter, and photo.
 
-```bash
-npx wrangler kv namespace create GIFTS   # prints the id to paste into wrangler.toml
-```
-
-Add the binding to `wrangler.toml` rather than only in the dashboard (**Settings → Bindings**). `wrangler deploy` replaces the Worker's bindings with what the file lists, so a dashboard-only binding disappears on the next deploy.
-
-Rate limiting needs no setup. `wrangler.toml` declares a `GIFT_LIMITER` binding that lets each IP address save 10 new gifts per minute. Saving a gift that already exists doesn't count. The Worker also rejects requests from other sites, bodies over 64 KB, and anything that isn't a well-formed `#g2=` gift.
-
-To check it after deploying, copy a gift link in the studio. You should get a link like `https://<your-site>/g/Ab3dE6gH`, and the KV namespace should show a new key.
 ### Turn on Cloudflare Web Analytics
 
 Web Analytics is free, uses no cookies, and doesn't fingerprint visitors. How you turn it on depends on the address you use.
@@ -315,8 +314,9 @@ In the Worker, open **Settings → Domains & Routes → Add → Custom domain**.
 | `_redirects` | Sends `/studio` to `/#studio`. |
 | `404.html` | Styled "page not found" page, served for unknown paths. |
 | `robots.txt` | Allows search engines. |
-| `wrangler.toml` | Worker name and script, the `dist/` assets folder, 404 handling, the `GIFT_LIMITER` rate limit, and the `GIFTS` KV namespace for short links. |
-| `worker/index.js` | Saves and serves short gift links. Every other path is served straight from `dist/`. |
+| `wrangler.toml` | Worker name and script, the `dist/` assets folder, 404 handling, the `GIFT_LIMITER` rate limit, daily expiry cron, and the `DB` D1 database for short links. |
+| `worker/index.js` | Saves, updates, deletes, and serves short gift links from D1. Every other path is served straight from `dist/`. |
+| `worker/migrations/` | D1 SQL schema migrations (`gifts` and `photos` tables). |
 
 If you add another outside service (fonts, an API, an embed), add its domain to the `Content-Security-Policy` line in `_headers`. Otherwise the browser will block it.
 
