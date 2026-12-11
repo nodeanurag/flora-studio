@@ -202,5 +202,100 @@ export function createLetterOverlay({ rootEl, spec, isGiftMode, onLetterMutate, 
     return ub;
   }
 
+  function renderModal(playUnbox = false) {
+    clearUnbox();
+    modal.classList.toggle('is-open', isOpen);
+    document.body.classList.toggle('letter-open', isOpen);
+    renderTrigger();
+    if (!isOpen) {
+      modal.replaceChildren();
+      return;
+    }
+
+    const lt = spec.letter || createDefaultLetter();
+    const tpl = resolveTemplate(lt.template);
+    const readOnly = isGiftMode || !isComposer;
+
+    modal.replaceChildren();
+    const inner = document.createElement('div');
+    inner.className = 'letter-modal-inner';
+
+    const topBar = document.createElement('div');
+    topBar.className = 'letter-top-actions';
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'letter-bar-meta';
+    titleSpan.textContent = readOnly ? tpl.name : `Writing on ${tpl.name}`;
+
+    const btnGroup = document.createElement('div');
+    btnGroup.className = 'letter-bar-btns';
+    const mkBtn = (label, cls, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `pill-btn${cls ? ` ${cls}` : ''}`;
+      b.textContent = label;
+      b.addEventListener('click', fn);
+      btnGroup.append(b);
+      return b;
+    };
+
+    if (!isGiftMode) {
+      mkBtn(readOnly ? 'Edit on page' : 'Preview', '', () => {
+        isComposer = !isComposer;
+        renderModal(false);
+      });
+    }
+    if (onExportPoster) mkBtn('Save poster', '', onExportPoster);
+    const closeBtn = mkBtn(isGiftMode ? 'Close letter' : 'Done', 'is-active', close);
+
+    topBar.append(titleSpan, btnGroup);
+
+    const stage = document.createElement('div');
+    stage.className = 'letter-stage';
+    const cardHost = document.createElement('div');
+    cardHost.className = 'letter-card-host';
+    renderLetterSheetDOM(cardHost, {
+      letter: lt,
+      readOnly,
+      onEdit: (field, val) => {
+        lt[field] = val;
+        if (!lt.enabled && (lt.body || lt.to || lt.from)) lt.enabled = true;
+        onLetterMutate?.(field, val);
+      },
+    });
+    stage.append(cardHost);
+    inner.append(topBar, stage);
+    modal.append(inner);
+
+    if (playUnbox && !reducedMotion()) {
+      cardHost.classList.add('is-prereveal');
+      const ub = buildUnbox(lt, tpl);
+      stage.append(ub);
+      unboxing = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => ub.classList.add('is-playing')));
+      const reveal = () => cardHost.classList.remove('is-prereveal');
+      const finish = () => {
+        clearUnbox();
+        reveal();
+        ub.remove();
+        if (pendingRefresh) {
+          pendingRefresh = false;
+          renderModal(false);
+        }
+      };
+      ub.addEventListener('click', finish);
+      unboxTimers.push(
+        setTimeout(() => { if (lt.audio) playUnfoldChime(); }, 300),
+        setTimeout(spawnPressedPetals, 760),
+        setTimeout(reveal, 1700),
+        setTimeout(finish, 2450),
+      );
+    } else {
+      inner.classList.add('is-entering');
+    }
+
+    if (readOnly) closeBtn.focus({ preventScroll: true });
+    else if (!lt.body) setTimeout(() => modal.querySelector('.lt-body')?.focus({ preventScroll: true }), 60);
+  }
+
   return { open() {}, close() {}, refresh() {}, isOpen: () => false };
 }
