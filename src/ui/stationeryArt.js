@@ -149,3 +149,25 @@ function sakuraArt(col = '#ffd8e6') {
       `<g transform="translate(${cx} ${cy}) scale(${s})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-9" rx="5" ry="8" transform="rotate(${a})" fill="${col}" stroke="#e394ae" stroke-width="0.7"/>`).join('')}<circle r="3" fill="#e1859c"/></g>`).join('')}`;
 }
 
+function babysArt() {
+  const centers = [[-26, -20], [-6, -36], [16, -24], [28, -4], [-14, -2], [6, -8], [-30, 6]];
+  const off = [[0, 0], [5, -3], [-4, -4], [3, 5], [-5, 3], [7, 2], [-1, -7]];
+  let o = centers.map(([x, y]) => `<path d="M0 46 Q${r1(x * 0.4)} ${r1((46 + y) / 2)} ${x} ${y}" fill="none" stroke="#7f8f74" stroke-width="1.2"/>`).join('');
+  centers.forEach(([x, y], i) => {
+    off.forEach(([dx, dy], j) => {
+      if ((i + j) % 3 === 2) return;
+      o += `<circle cx="${x + dx}" cy="${y + dy}" r="${(2.2 + ((i * 7 + j) % 4) * 0.4).toFixed(1)}" fill="#fffdf8" stroke="#ddd5c8" stroke-width="0.5"/>`;
+    });
+  });
+  return o;
+}
+
+function roseSprigArt(c = '#c4475e') {
+  return `<path d="M-22 46 Q-6 10 4 -16" fill="none" stroke="#56703f" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-12 18 C-30 14 -38 2 -36 -6 C-24 -2 -16 6 -12 18Z" fill="#5f7d48"/>
+    <path d="M-6 6 C8 0 20 4 26 12 C14 16 2 14 -6 6Z" fill="#5f7d48" opacity="0.9"/>
+    <path d="M-16 30 Q-26 22 -28 10" fill="none" stroke="#56703f" stroke-width="1.6"/>
+    <ellipse cx="-28" cy="6" rx="5" ry="8" fill="${shade(c, 0.12)}"/>
+    ${roseHead(6, -22, 16, c)}`;
+}
+
