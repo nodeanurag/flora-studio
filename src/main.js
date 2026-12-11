@@ -419,4 +419,46 @@ if (isGiftMode) {
   });
   showStageHint();
 } else {
+  function enterRecipientPreview(autoOpenLetter = false) {
+    if (isLanding) {
+      isLanding = false;
+      document.body.classList.remove('mode-landing');
+      stageEl.style.opacity = '';
+      if (landingEl) landingEl.style.display = 'none';
+      window.scrollTo(0, 0);
+    }
+    previewGift = true;
+    document.body.classList.add('mode-gift');
+    letterOverlay?.close();
+    mountLetterOverlay(true);
+    giftBannerEl.replaceChildren();
+    const msg = document.createElement('span');
+    msg.className = 'gift-banner-msg';
+    const dot = document.createElement('span');
+    dot.className = 'gift-banner-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const strong = document.createElement('strong');
+    strong.textContent = 'Preview';
+    msg.append(dot, strong, document.createTextNode(' This is what your recipient sees'));
+    const ex = document.createElement('button');
+    ex.type = 'button';
+    ex.className = 'pill-btn is-primary';
+    ex.textContent = 'Back to studio';
+    ex.addEventListener('click', () => {
+      previewGift = false;
+      letterOverlay?.close();
+      document.body.classList.remove('mode-gift', 'letter-open');
+      giftBannerEl.style.display = 'none';
+      closePhotoLightbox();
+      syncPhotoFrame();
+      mountLetterOverlay(false);
+      uiApi?.setDockOpen(window.innerWidth >= 720);
+      uiApi?.refreshTransport();
+    });
+    giftBannerEl.append(msg, ex);
+    giftBannerEl.style.display = 'flex';
+    syncPhotoFrame();
+    if (autoOpenLetter) letterOverlay?.open(false);
+  }
+
 }
