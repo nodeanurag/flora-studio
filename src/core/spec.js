@@ -87,3 +87,20 @@ export const COLOR_THEMES = {
   },
 };
 
+export const COVERS = {
+  none: { id: 'none', name: 'Hand-Tied' },
+  'kraft-pleat': { id: 'kraft-pleat', name: 'Kraft Diamond' },
+  'korean-fold': { id: 'korean-fold', name: 'Seoul Frosted' },
+  newsprint: { id: 'newsprint', name: 'Newsprint Wrap' },
+  'tulle-veil': { id: 'tulle-veil', name: 'Organza Veil' },
+  'ceramic-vase': { id: 'ceramic-vase', name: 'Fluted Ceramic' },
+  'glass-vase': { id: 'glass-vase', name: 'Crystal Vase' },
+};
+
+export const RIBBONS = {
+  satin: { id: 'satin', name: 'Satin Bow' },
+  organza: { id: 'organza', name: 'Organza Bow' },
+  twine: { id: 'twine', name: 'Rustic Twine' },
+  none: { id: 'none', name: 'None' },
+};
+
