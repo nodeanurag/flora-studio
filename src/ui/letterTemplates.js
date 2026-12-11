@@ -647,3 +647,94 @@ export async function drawLetterCardToCanvas(ctx, x, y, w, letter) {
   ctx.restore();
 }
 
+function drawImageCoverCrop(ctx, src, dx, dy, dw, dh) {
+  const sw = src.width || 1, sh = src.height || 1;
+  const sAsp = sw / sh, dAsp = dw / dh;
+  let sx = 0, sy = 0, cw = sw, ch = sh;
+  if (sAsp > dAsp) {
+    cw = Math.round(sh * dAsp);
+    sx = Math.round((sw - cw) * 0.5);
+  } else {
+    ch = Math.round(sw / dAsp);
+    sy = Math.round((sh - ch) * 0.5);
+  }
+  ctx.drawImage(src, sx, sy, cw, ch, dx, dy, dw, dh);
+}
+
+async function drawPolaroidToCanvas(ctx, src, caption, x, y, w, angle) {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const pad = w * 0.06;
+  const capH = w * 0.2;
+  const iw = w - pad * 2;
+  const h = pad + iw + capH;
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate(angle);
+  ctx.translate(-w / 2, -h / 2);
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = '#fbf8f1';
+  ctx.fillRect(0, 0, w, h);
+  ctx.shadowColor = 'transparent';
+  drawImageCoverCrop(ctx, img, pad, pad, iw, iw);
+  if (caption) {
+    ctx.fillStyle = '#3b2c24';
+    ctx.font = `600 ${(w * 0.085).toFixed(1)}px Caveat, 'Segoe Script', cursive`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(caption, w / 2, pad + iw + capH / 2, iw);
+  }
+  ctx.fillStyle = 'rgba(236, 226, 196, 0.78)';
+  ctx.translate(w / 2, 0);
+  ctx.rotate(0.05);
+  ctx.fillRect(-w * 0.18, -w * 0.05, w * 0.36, w * 0.1);
+  ctx.restore();
+}
+
+/** Exports a framed bouquet + letter side-by-side poster PNG. */
+export async function exportKeepsakePosterPng(bouquetCanvas, spec, onToast) {
+  const lt = spec.letter || createDefaultLetter();
+  const tpl = resolveTemplate(lt.template);
+  const W = 1600, H = 1020;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d');
+
+  const isLightStage = ['paper', 'pressed', 'riso', 'plate'].includes(spec.style);
+  const bg = isLightStage ? '#f5efe3' : '#0b0c12';
+  const textCol = isLightStage ? '#2f2520' : '#f0ebe3';
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = isLightStage ? 'rgba(47,37,32,0.14)' : 'rgba(255,255,255,0.10)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(26, 26, W - 52, H - 52);
+
+  // The bouquet canvas is only centred for this synchronous call, so copy it before any await.
+  const bx = 60, by = 64, bw = 800, bh = 840;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(bx, by, bw, bh);
+  ctx.clip();
+  ctx.fillStyle = isLightStage ? '#f5efe3' : '#050508';
+  ctx.fillRect(bx, by, bw, bh);
+  drawImageCoverCrop(ctx, bouquetCanvas, bx, by, bw, bh);
+  ctx.restore();
+  ctx.strokeStyle = isLightStage ? 'rgba(47,37,32,0.16)' : 'rgba(255,255,255,0.12)';
+  ctx.strokeRect(bx, by, bw, bh);
+
+  const uniqueLatin = [...new Set(spec.slots.map(sl => SPECIES[sl.species]?.latin).filter(Boolean))];
+  ctx.fillStyle = textCol;
+  ctx.globalAlpha = 0.72;
+  ctx.font = 'italic 500 17px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Flora Studio Keepsake  ·  ${uniqueLatin.slice(0, 4).join(' · ')}`, 60, 956);
+  ctx.textAlign = 'right';
+  ctx.font = '12px ui-monospace, monospace';
+  ctx.fillText(tpl.name.toUpperCase(), 1540, 954);
+  ctx.globalAlpha = 1;
+
+}
