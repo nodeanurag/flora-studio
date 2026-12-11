@@ -319,3 +319,40 @@ void main() {
   gl_FragColor = vec4(mix(paper, engraved, a), 1.0);
 }`;
 
+export class ThreeBouquetRenderer {
+  constructor(canvas) {
+    this.cv = canvas;
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      preserveDrawingBuffer: true,
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+
+    this.scene = new THREE.Scene();
+    this.bgColor = new THREE.Color('#050508');
+    this.scene.background = this.bgColor;
+
+    this.camera = new THREE.PerspectiveCamera(42, 1, 0.2, 40);
+    this.camera.position.set(0, -0.25, 6.0);
+
+    // 360-degree dual-hemisphere studio lighting
+    this.hemiLight = new THREE.HemisphereLight('#fff5f8', '#22182b', 0.9);
+    this.keyLight = new THREE.DirectionalLight('#fff8f5', 1.65);
+    this.keyLight.position.set(-2.5, 4.6, 5.2);
+    this.rimLight = new THREE.DirectionalLight('#c4d8ff', 1.35);
+    this.rimLight.position.set(2.8, 3.8, -5.0);
+    this.fillLight = new THREE.DirectionalLight('#ffe4ee', 0.65);
+    this.fillLight.position.set(0.0, -3.5, 2.5);
+    this.scene.add(this.hemiLight, this.keyLight, this.rimLight, this.fillLight);
+
+    this.group = new THREE.Group();
+    this.group.matrixAutoUpdate = false;
+    this.scene.add(this.group);
+
+  }
+}
