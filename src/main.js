@@ -43,13 +43,18 @@ const GIFT_ID = /^[A-Za-z0-9_-]{8,12}$/;
 // key ships in dist/ but never lives in this repository. Local builds keep the placeholder
 // and skip Turnstile; the app then copies long gift links.
 const TURNSTILE_SITE_KEY = '__TURNSTILE_SITE_KEY__';
+const TURNSTILE_MAX_AGE_MS = 240_000;
 let shortGiftFailed = false;
 let giftExpiry = '1y';
 let lastShared = null;
 let tsScriptPromise = null;
 let tsWidgetId = null;
 let tsHost = null;
-let tsPending = null;
+let tsBox = null;
+let tsCachedToken = null;
+let tsCachedAt = 0;
+let tsInteractive = false;
+let tsWaiter = null;
 
 async function fetchWithTimeout(url, options = {}, ms = 8000) {
   const ctrl = new AbortController();
@@ -75,40 +80,104 @@ function loadTurnstileApi() {
   return tsScriptPromise;
 }
 
-async function getTurnstileToken() {
-  if (TURNSTILE_SITE_KEY.startsWith('__')) return null;
-  const ts = await Promise.race([
-    loadTurnstileApi(),
-    new Promise(r => setTimeout(() => r(null), 4000)),
-  ]);
-  if (!ts) return null;
+function setTurnstileInteractive(on) {
+  tsInteractive = on;
+  tsHost?.classList.toggle('is-interactive', Boolean(on));
+}
+
+function ensureTurnstileWidget(ts) {
   if (!tsHost) {
     tsHost = document.createElement('div');
     tsHost.className = 'turnstile-host';
+    const lbl = document.createElement('div');
+    lbl.className = 'turnstile-lbl';
+    lbl.textContent = 'Quick check for short links';
+    tsBox = document.createElement('div');
+    tsHost.append(lbl, tsBox);
     document.body.append(tsHost);
   }
+  if (tsWidgetId == null) {
+    tsWidgetId = ts.render(tsBox, {
+      sitekey: TURNSTILE_SITE_KEY,
+      action: 'gift',
+      appearance: 'interaction-only',
+      theme: 'dark',
+      callback: token => {
+        setTurnstileInteractive(false);
+        if (tsWaiter) {
+          tsWaiter.resolve(token);
+        } else {
+          tsCachedToken = token;
+          tsCachedAt = Date.now();
+        }
+      },
+      'before-interactive-callback': () => {
+        setTurnstileInteractive(true);
+        tsWaiter?.onInteractive?.();
+      },
+      'after-interactive-callback': () => setTurnstileInteractive(false),
+      'error-callback': () => {
+        setTurnstileInteractive(false);
+        tsCachedToken = null;
+        tsWaiter?.resolve(null);
+      },
+      'expired-callback': () => {
+        tsCachedToken = null;
+        if (tsWaiter) tsWaiter.resolve(null);
+        else try { ts.reset(tsWidgetId); } catch {}
+      },
+    });
+  }
+  return tsWidgetId;
+}
+
+function warmupTurnstile() {
+  if (TURNSTILE_SITE_KEY.startsWith('__') || tsWidgetId != null) return;
+  loadTurnstileApi().then(ts => {
+    if (ts && !isLanding && !isGiftMode) ensureTurnstileWidget(ts);
+  });
+}
+
+async function getTurnstileToken() {
+  if (TURNSTILE_SITE_KEY.startsWith('__')) return null;
+  if (tsCachedToken && Date.now() - tsCachedAt < TURNSTILE_MAX_AGE_MS) {
+    const tok = tsCachedToken;
+    tsCachedToken = null;
+    if (window.turnstile && tsWidgetId != null) {
+      setTimeout(() => { try { window.turnstile.reset(tsWidgetId); } catch {} }, 50);
+    }
+    return tok;
+  }
+  const ts = await Promise.race([
+    loadTurnstileApi(),
+    new Promise(r => setTimeout(() => r(null), 5000)),
+  ]);
+  if (!ts) return null;
+  ensureTurnstileWidget(ts);
+  if (tsInteractive) showToast('Complete the quick check to create a short link');
+
   return new Promise(resolve => {
+    let timer = 0;
     const finish = tok => {
       clearTimeout(timer);
-      if (tsPending?.resolve === finish) tsPending = null;
+      if (tsWaiter?.resolve === finish) tsWaiter = null;
+      if (tok) {
+        setTimeout(() => { try { ts.reset(tsWidgetId); } catch {} }, 50);
+      }
       resolve(tok || null);
     };
-    const timer = setTimeout(() => finish(null), 8000);
-    tsPending = { resolve: finish };
-    if (tsWidgetId == null) {
-      tsWidgetId = ts.render(tsHost, {
-        sitekey: TURNSTILE_SITE_KEY,
-        action: 'gift',
-        execution: 'execute',
-        appearance: 'interaction-only',
-        callback: token => tsPending?.resolve(token),
-        'error-callback': () => tsPending?.resolve(null),
-        'expired-callback': () => tsPending?.resolve(null),
-      });
-    } else {
-      ts.reset(tsWidgetId);
-    }
-    ts.execute(tsWidgetId);
+    const armTimer = ms => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish(null), ms);
+    };
+    tsWaiter = {
+      resolve: finish,
+      onInteractive: () => {
+        armTimer(45_000);
+        showToast('Complete the quick check to create a short link');
+      },
+    };
+    armTimer(tsInteractive ? 45_000 : 18_000);
   });
 }
 
@@ -529,6 +598,7 @@ function leaveLandingToStudio({ tab = 'bouquet', style = null } = {}) {
   uiApi?.setDockOpen(window.innerWidth >= 720);
   keepStudioHash();
   showStageHint();
+  warmupTurnstile();
 }
 
 function mountLetterOverlay(giftView) {
@@ -624,12 +694,21 @@ if (isGiftMode) {
     onCopyGiftLink: async () => {
       // No await before copyTextAsync: Safari needs the clipboard call inside the click.
       const hashPromise = encodeGiftHashAsync(initialSpec);
-      const urlPromise = hashPromise.then(async hash => (await createShortGiftUrl(hash, initialSpec)) || `${location.origin}/${hash}`);
+      let resolvedShortUrl = null;
+      const urlPromise = hashPromise.then(async hash => {
+        const shortUrl = await createShortGiftUrl(hash, initialSpec);
+        if (shortUrl) resolvedShortUrl = shortUrl;
+        return shortUrl || `${location.origin}/${hash}`;
+      });
       try {
         const url = await copyTextAsync(urlPromise);
         showToast(url.includes('#') ? 'Copied the long gift link · short links are unavailable right now' : 'Gift link copied · paste it anywhere to send');
         return url.length;
       } catch {
+        if (resolvedShortUrl) {
+          showToast('Short link ready · click Copy gift link once more');
+          return resolvedShortUrl.length;
+        }
         const hash = await hashPromise;
         location.hash = hash;
         showToast('Gift link is in the address bar · copy it to send');
@@ -753,6 +832,7 @@ if (isGiftMode) {
     syncLandingScrollFade();
   } else {
     showStageHint();
+    warmupTurnstile();
   }
 }
 

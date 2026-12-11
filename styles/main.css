@@ -494,8 +494,31 @@ button.is-active {
 .turnstile-host {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  bottom: 72px;
   z-index: 60;
+  pointer-events: none;
+}
+
+.turnstile-lbl {
+  display: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.turnstile-host.is-interactive {
+  pointer-events: auto;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-elev);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(16px);
+}
+
+.turnstile-host.is-interactive .turnstile-lbl {
+  display: block;
 }
 
 .dock-cta {
@@ -4105,6 +4128,12 @@ body.mode-landing .photo-frame {
   }
 
   .gift-banner { top: 10px; font-size: 11.5px; }
+
+  .turnstile-host.is-interactive {
+    right: 50%;
+    bottom: 66px;
+    transform: translateX(50%);
+  }
 }
 
 @media (hover: none) {
