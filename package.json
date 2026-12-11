@@ -1,0 +1,17 @@
+{
+  "name": "flora-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build a 3D bouquet in the browser, write a letter, and send both as one link.",
+  "license": "MIT",
+  "author": "Anurag Jha (https://x.com/anuragdotdev)",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/build.mjs && npx --yes wrangler@4 pages dev",
+    "deploy": "node scripts/build.mjs && npx --yes wrangler@4 pages deploy"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

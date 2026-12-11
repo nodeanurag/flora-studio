@@ -1,0 +1,5 @@
+# Cloudflare Pages configuration. Used by `wrangler pages dev` / `wrangler pages deploy`,
+# and by Pages Git builds when this file is present in the repository root.
+name = "flora-studio"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
