@@ -728,4 +728,30 @@ export class ThreeBouquetRenderer {
     );
   }
 
+  readAsciiPixels(t, view, spec, cols, rows, canvasW, canvasH) {
+    if (this.asciiTarget.width !== cols || this.asciiTarget.height !== rows) {
+      this.asciiTarget.setSize(cols, rows);
+      this.asciiBuffer = new Uint8Array(cols * rows * 4);
+    }
+    this._updateCameraAndPose(t, view, spec, canvasW, canvasH);
+    this.keyLight.color.set('#ffffff');
+    this.rimLight.color.set('#e8efff');
+    this.hemiLight.intensity = 1.15;
+    this.materials.velvet.sheen = 0.7;
+
+    const prevBg = this.scene.background;
+    const prevClearAlpha = this.renderer.getClearAlpha();
+    this.scene.background = null;
+    this.renderer.setRenderTarget(this.asciiTarget);
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.clear(true, true, true);
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.readRenderTargetPixels(this.asciiTarget, 0, 0, cols, rows, this.asciiBuffer);
+    this.renderer.setRenderTarget(null);
+    this.renderer.setClearAlpha(prevClearAlpha);
+    this.scene.background = prevBg;
+    this.hemiLight.intensity = 0.9;
+    return this.asciiBuffer;
+  }
+
 }
