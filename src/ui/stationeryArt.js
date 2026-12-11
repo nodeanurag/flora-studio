@@ -76,3 +76,19 @@ function shapeEls(edge, x, y, w, h, rand) {
   return a => `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${a}/>`;
 }
 
+export function waxSealInner(sealId = 'heart', color = '#8c1722', monogram = 'A & S') {
+  const mono = escXml(String(monogram || 'A').slice(0, 6));
+  const glyphs = {
+    heart: `<path d="M24 31 C16 25,15 17,20 15.5 C22.5 14.8,24 18,24 19 C24 18,25.5 14.8,28 15.5 C33 17,32 25,24 31 Z" fill="rgba(255,235,230,0.62)"/>`,
+    rose: `<circle cx="24" cy="24" r="6" fill="none" stroke="rgba(255,235,230,0.7)" stroke-width="1.8"/><path d="M19 21 Q24 15 29 21 Q29 28 24 29 Q19 28 19 21 Z" fill="none" stroke="rgba(255,235,230,0.6)" stroke-width="1.5"/>`,
+    celestial: `<path d="M25 16 A8 8 0 1 0 32 28 A6.2 6.2 0 1 1 25 16 Z" fill="rgba(255,242,200,0.78)"/><circle cx="30" cy="19" r="1.7" fill="rgba(255,242,200,0.85)"/>`,
+    butterfly: `<path d="M24 23 C18 15,12 17,15 24 C17 28,22 27,24 25 C26 27,31 28,33 24 C36 17,30 15,24 23 Z" fill="rgba(255,235,230,0.7)"/>`,
+    monogram: `<text x="24" y="27.6" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="${mono.length > 3 ? '9.5' : '11.5'}" font-weight="700" fill="rgba(255,238,224,0.88)">${mono}</text>`,
+  };
+  return `<path d="M24 2.5 C30 1.5,35 4,39.5 8.5 C44 12,46.5 18,45.5 25 C46 32,42 39,36 43 C30 46.5,22 47,16 44.5 C9.5 42,4 36,2.8 29 C1.5 22,3.5 14,8 9 C12.5 4.5,18 2.8,24 2.5 Z" fill="${color}"/>
+    <circle cx="24" cy="24" r="15.5" fill="rgba(0,0,0,0.16)"/>
+    <circle cx="24" cy="24" r="15.5" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.4"/>
+    <path d="M9.5 16 C12.5 9.5,18.5 6,25 6" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="2" stroke-linecap="round"/>
+    ${glyphs[sealId] || glyphs.heart}`;
+}
+
