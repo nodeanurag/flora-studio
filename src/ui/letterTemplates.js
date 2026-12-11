@@ -197,4 +197,57 @@ export const LETTER_TEMPLATES = [
     pad: { t: 88, r: 60, b: 64, l: 56 },
   },
 
+  // Cozy Scrapbook & Plaid
+  {
+    id: 'oxblood-gingham', name: 'Oxblood Gingham & Pin', category: 'plaid', accentHex: '#a81c24',
+    mat: { c: '#3a0509', vig: 0.28 },
+    under: [
+      { k: 'gingham', x: 44, y: 96, w: 354, h: 444, c: '#fbf4ea', pc: '#b3202b' },
+      { k: 'script', x: 236, y: 336, w: 292, h: 414, c: '#e2c48c', text: 'I love you.', ink: '#2b1a10' },
+    ],
+    paper: { x: 80, y: 118, w: 408, h: 582, edge: 'clean', tex: 'cotton', c: '#efe1ba' },
+    stickers: [
+      { k: 'pin', x: 92, y: 100, s: 1, r: -28 },
+      { k: 'label', x: 346, y: 690, lines: ['I love you,', 'forever and always'], s: 0.82, bg: '#a68a68', fg: '#1e140e' },
+      { k: 'thumbHeart', x: 478, y: 692, s: 0.9, r: -8 },
+    ],
+    pad: { t: 62, r: 40, b: 82, l: 44 },
+  },
+  {
+    id: 'crimson-gingham-lily', name: 'Crimson Plaid & Lily', category: 'plaid', accentHex: '#961224',
+    mat: { c: '#4a0810', p: 'dots', pc: '#9a3240' },
+    under: [{ k: 'gingham', x: 330, y: 26, w: 250, h: 300, r: 6, c: '#fbf4ea', pc: '#b3202b' }],
+    paper: { x: 60, y: 86, w: 460, h: 650, edge: 'clean', tex: 'cotton', c: '#f3ead6' },
+    stickers: [
+      { k: 'pin', x: 86, y: 74, s: 0.9, r: -30 },
+      { k: 'bow', x: 498, y: 104, s: 0.68, r: 14, c: '#961224' },
+      { k: 'lily', x: 490, y: 692, s: 0.95, r: 150 },
+    ],
+    pad: { t: 74, r: 58, b: 100, l: 48 },
+  },
+  {
+    id: 'tartan-grid', name: 'Tartan & Graph Grid', category: 'plaid', accentHex: '#8f1b2e',
+    mat: { c: '#8a6648', p: 'tartan', pc: '#5e4330' },
+    paper: { x: 64, y: 82, w: 470, h: 650, edge: 'clean', tex: 'smooth', c: '#f5f0e3', grid: true },
+    stickers: [
+      { k: 'tape', x: 300, y: 84, s: 1, r: -2, c: '#d9b48a' },
+      { k: 'clip', x: 104, y: 96, s: 0.8, r: -6 },
+      { k: 'roseSprig', x: 506, y: 692, s: 0.9, r: -20, c: '#8f1b2e' },
+    ],
+    pad: { t: 76, r: 48, b: 100, l: 52 },
+  },
+  {
+    id: 'newsprint-kittens', name: 'Newsprint & Kittens', category: 'plaid', accentHex: '#4c7394',
+    mat: { c: '#2c4752', vig: 0.2 },
+    under: [{ k: 'newsColumns', x: 8, y: 8, w: 584, h: 500, c: '#e9e4da', e: 'torn' }],
+    paper: { x: 36, y: 46, w: 500, h: 660, edge: 'torn', tex: 'cotton', c: '#efebe3' },
+    over: [{ k: 'postcard', x: 360, y: 580, w: 250, h: 230, r: -2, c: '#d9d3c3', e: 'torn' }],
+    stickers: [
+      { k: 'star', x: 72, y: 60, s: 0.9, r: -10, c: '#3c5a86' },
+      { k: 'star', x: 40, y: 134, s: 0.62, r: 14, c: '#6c8fbf' },
+      { k: 'kittens', x: 118, y: 704, s: 1.15 },
+    ],
+    pad: { t: 76, r: 44, b: 152, l: 64 },
+  },
+
 ];
