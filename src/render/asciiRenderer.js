@@ -128,5 +128,70 @@ export class SkyAsciiRenderer {
       grid[r][c] = dr.glyph;
     }
 
+    // 3. Bouquet 3D ASCII characters
+    const mode = fx.asciiMode || 'flora';
+    const lumAt = (c, r) => {
+      const cc = Math.max(0, Math.min(cols - 1, c));
+      const rr = Math.max(0, Math.min(rows - 1, r));
+      const py = rows - 1 - rr;
+      const idx = (py * cols + cc) * 4;
+      const a = rgba[idx + 3] / 255;
+      if (a < 0.05) return 0;
+      const rrS = Math.pow(rgba[idx] / 255, 1 / 2.2);
+      const ggS = Math.pow(rgba[idx + 1] / 255, 1 / 2.2);
+      const bbS = Math.pow(rgba[idx + 2] / 255, 1 / 2.2);
+      return (0.299 * rrS + 0.587 * ggS + 0.114 * bbS) * a;
+    };
+
+    for (let r = 0; r < rows; r++) {
+      const py = rows - 1 - r;
+      for (let c = 0; c < cols; c++) {
+        const idx = (py * cols + c) * 4;
+        const a = rgba[idx + 3];
+        if (a < 24) continue;
+
+        const rS = Math.pow(rgba[idx] / 255, 1 / 2.2);
+        const gS = Math.pow(rgba[idx + 1] / 255, 1 / 2.2);
+        const bS = Math.pow(rgba[idx + 2] / 255, 1 / 2.2);
+        const lum = Math.min(1, 0.299 * rS + 0.587 * gS + 0.114 * bS);
+
+        // Edge direction for botanical contour lines
+        const gx = lumAt(c + 1, r) - lumAt(c - 1, r);
+        const gy = lumAt(c, r + 1) - lumAt(c, r - 1);
+        const gMag = Math.hypot(gx, gy);
+
+        let ch;
+        if (gMag > 0.22) {
+          const ang = Math.atan2(gy, gx);
+          const absA = Math.abs(ang);
+          if (absA < 0.4 || absA > 2.74) ch = '|';
+          else if (absA > 1.17 && absA < 1.97) ch = '-';
+          else ch = (gx * gy > 0) ? '\\' : '/';
+        } else {
+          const rIdx = Math.min(RAMP.length - 1, Math.max(1, Math.floor(lum * (RAMP.length - 1))));
+          ch = RAMP[rIdx];
+        }
+
+        if (mode === 'sky') {
+          const v = Math.round(135 + lum * 120);
+          ctx.fillStyle = `rgb(${Math.round(v * 0.68)}, ${Math.round(v * 0.88)}, ${v})`;
+        } else if (mode === 'amber') {
+          const v = Math.round(125 + lum * 130);
+          ctx.fillStyle = `rgb(${v}, ${Math.round(v * 0.72)}, ${Math.round(v * 0.36)})`;
+        } else {
+          const boost = 1.15;
+          const R = Math.min(255, Math.round(rS * 255 * boost + 24));
+          const G = Math.min(255, Math.round(gS * 255 * boost + 22));
+          const B = Math.min(255, Math.round(bS * 255 * boost + 26));
+          ctx.fillStyle = `rgb(${R},${G},${B})`;
+        }
+
+        ctx.fillText(ch, c * cellW, r * cellH);
+        grid[r][c] = ch;
+      }
+    }
+
+    this.lastLines = grid.map(row => row.join(''));
   }
+
 }
