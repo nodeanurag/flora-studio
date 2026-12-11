@@ -30,3 +30,59 @@ const SAMPLE_LETTERS = [
 const THUMB_IDS = ['burgundy-cherries', 'sakura-pearl', 'white-lily-news', 'prussian-cyanotype', 'favorite-postcard', 'par-avion', 'oxblood-gingham', 'matcha-wax'];
 
 /** Renders the landing page into rootEl. The live bouquet canvas sits behind the hero. */
+export function mountLandingPage({ rootEl, spec, onSelectPreset, onEnterStudio, onPreviewSampleGift }) {
+  if (!rootEl) return;
+
+  visitCount().then(total => {
+    const countEl = rootEl.querySelector('[data-visit-count]');
+    if (total == null || !countEl) return;
+    countEl.querySelector('b').textContent = formatVisitCount(total);
+    countEl.hidden = false;
+    rootEl.querySelector('[data-visit-sep]').hidden = false;
+  });
+
+  const HERO_PRESETS = ['mixed-360', 'seoul-frosted', 'moonlight-cascade', 'sunlit-meadow', 'pink-white-lilies'];
+  const styleCount = Object.keys(STYLES).length;
+
+  rootEl.innerHTML = `
+    <header class="landing-nav">
+      <div class="landing-wrap nav-inner">
+        <a href="#landing-top" class="landing-brand">${BRAND_MARK_SVG}<span>Flora Studio</span></a>
+        <nav class="landing-links" aria-label="Sections">
+          <a href="#landing-how">How it works</a>
+          <a href="#landing-species">Flowers</a>
+          <a href="#landing-mediums">Styles</a>
+          <a href="#landing-letters">Letters</a>
+        </nav>
+        <button type="button" class="landing-btn landing-btn--sm" data-enter-tab="bouquet">Open the studio</button>
+      </div>
+    </header>
+
+    <section id="landing-top" class="landing-hero">
+      <div class="landing-wrap hero-grid">
+        <div class="hero-copy">
+          <div class="hero-badge">
+            <span class="hero-badge-count" data-visit-count hidden aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b></b> visits</span>
+            <span class="hero-badge-sep" data-visit-sep aria-hidden="true" hidden></span>
+            <a class="hero-badge-x" href="https://x.com/anuragdotdev" target="_blank" rel="noopener noreferrer" aria-label="Made by @anuragdotdev on X" title="x.com/anuragdotdev">${X_LOGO_SVG}<span>@anuragdotdev</span></a>
+          </div>
+          <span class="landing-kicker">A florist in your browser</span>
+          <h1 class="landing-h1">Bouquets that <em>never wilt.</em></h1>
+          <p class="landing-lead">Arrange a 360&deg; bouquet from nine sculpted flowers, write a letter on stationery that feels like paper, and send both as a single link.</p>
+          <div class="hero-actions">
+            <button type="button" class="landing-btn" data-enter-tab="bouquet">Start arranging</button>
+            <button type="button" class="landing-btn landing-btn--ghost" data-preview-gift>See what they receive</button>
+          </div>
+          <div class="hero-recipes">
+            <span class="hero-recipes-lbl">Try a recipe</span>
+            <div class="preset-switcher" role="group" aria-label="Change the bouquet shown"></div>
+          </div>
+          <p class="landing-micro"><span>Free</span><span>No sign-in</span><span>Works on your phone</span></p>
+        </div>
+      </div>
+      <div class="hero-orbit-hint" aria-hidden="true"><span class="orbit-ring"></span>Drag the bouquet to turn it</div>
+      <a class="hero-scroll" href="#landing-how" aria-label="Scroll to how it works"><span></span></a>
+    </section>
+
+  `;
+}
