@@ -124,3 +124,42 @@ export const RISO_PALETTES = {
   'plum-gold': { id: 'plum-gold', name: 'Plum & Ochre', inkA: '#54206b', inkB: '#d68227', paper: '#f4efe2' },
 };
 
+export const ENVELOPE_STOCKS = {
+  kraft: { id: 'kraft', name: 'Warm Kraft', bg: '#c9aa88', flap: '#be9b76', inner: '#f3eadc', border: '#9c7b58', text: '#3a2719' },
+  burgundy: { id: 'burgundy', name: 'Velvet Oxblood', bg: '#5a0e18', flap: '#470911', inner: '#ebd5c7', border: '#7e1a28', text: '#fbe8e4' },
+  ivory: { id: 'ivory', name: 'Cotton Ivory', bg: '#f2ece0', flap: '#e7dfd0', inner: '#ffffff', border: '#cbc0ad', text: '#2f2520' },
+  sage: { id: 'sage', name: 'Botanical Sage', bg: '#b4c2ae', flap: '#a3b39c', inner: '#f4f5ee', border: '#81917b', text: '#243123' },
+  midnight: { id: 'midnight', name: 'Midnight Indigo', bg: '#182238', flap: '#11192b', inner: '#e5e0d4', border: '#314162', text: '#edf2fa' },
+};
+
+export const WAX_SEALS = {
+  heart: { id: 'heart', name: 'Heart Crest', color: '#8c1722' },
+  rose: { id: 'rose', name: 'Pressed Rose', color: '#9a2335' },
+  celestial: { id: 'celestial', name: 'Moon & Star', color: '#6b4d1d' },
+  butterfly: { id: 'butterfly', name: 'Butterfly', color: '#5c2c44' },
+  monogram: { id: 'monogram', name: 'Monogram', color: '#861824' },
+};
+
+export const LETTER_FONTS = {
+  script: { id: 'script', name: 'Handwritten', css: "'Caveat', 'Segoe Script', cursive", weight: '500', lineH: '1.52', sizeU: 24, lhU: 33 },
+  calligraphy: { id: 'calligraphy', name: 'Calligraphy', css: "'Cormorant Garamond', Georgia, serif", style: 'italic', weight: '600', lineH: '1.58', sizeU: 23, lhU: 34 },
+  serif: { id: 'serif', name: 'Literary Serif', css: "'Playfair Display', Georgia, serif", weight: '400', lineH: '1.62', sizeU: 19, lhU: 32 },
+  typewriter: { id: 'typewriter', name: 'Typewriter', css: "'Special Elite', 'Courier New', monospace", weight: '400', lineH: '1.60', sizeU: 18, lhU: 31 },
+  sans: { id: 'sans', name: 'Atelier Sans', css: "'DM Sans', system-ui, sans-serif", weight: '400', lineH: '1.62', sizeU: 19, lhU: 31 },
+};
+
+export const LETTER_INKS = {
+  espresso: { id: 'espresso', name: 'Espresso', hex: '#2c1d18' },
+  oxblood: { id: 'oxblood', name: 'Oxblood', hex: '#5f0f1c' },
+  navy: { id: 'navy', name: 'Slate Navy', hex: '#1b3145' },
+  charcoal: { id: 'charcoal', name: 'Charcoal', hex: '#1e2126' },
+  moonlight: { id: 'moonlight', name: 'Moonlight', hex: '#f4ead6' },
+  gilt: { id: 'gilt', name: 'Gilt', hex: '#ecd39a' },
+};
+
+export const LETTER_RULINGS = {
+  none: { id: 'none', name: 'Unruled' },
+  lines: { id: 'lines', name: 'Faint Lines' },
+  grid: { id: 'grid', name: 'Dot Grid' },
+};
+
