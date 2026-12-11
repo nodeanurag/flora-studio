@@ -297,5 +297,41 @@ export function createLetterOverlay({ rootEl, spec, isGiftMode, onLetterMutate, 
     else if (!lt.body) setTimeout(() => modal.querySelector('.lt-body')?.focus({ preventScroll: true }), 60);
   }
 
-  return { open() {}, close() {}, refresh() {}, isOpen: () => false };
+  function open(composerMode = false) {
+    const lt = spec.letter || createDefaultLetter();
+    if (!composerMode && lt.lockHash && !unlocked) {
+      renderTrigger();
+      return;
+    }
+    if (!isOpen && !isGiftMode && !document.body.classList.contains('mode-gift')) {
+      dockWasOpen = document.body.classList.contains('dock-open');
+      if (dockWasOpen) {
+        document.body.classList.remove('dock-open');
+        document.body.classList.add('dock-hidden');
+      }
+    }
+    const wasOpen = isOpen;
+    isComposer = composerMode && !isGiftMode;
+    if (isComposer && !lt.enabled) lt.enabled = true;
+    isOpen = true;
+    const playUnbox = !isComposer && !wasOpen;
+    if (!isComposer && (!playUnbox || reducedMotion()) && lt.audio) playUnfoldChime();
+    renderModal(playUnbox);
+    onToggleOpen?.(true);
+  }
+
+  function close() {
+    if (!isOpen) return;
+    isOpen = false;
+    pendingRefresh = false;
+    renderModal(false);
+    if (!isGiftMode && !document.body.classList.contains('mode-gift') && dockWasOpen) {
+      document.body.classList.remove('dock-hidden');
+      document.body.classList.add('dock-open');
+      dockWasOpen = false;
+    }
+    onToggleOpen?.(false);
+  }
+
+  return { open, close, refresh() {}, isOpen: () => isOpen };
 }
