@@ -738,24 +738,181 @@ export function loadDraft() {
   }
 }
 
+/*
+ * '#g2=' packs the bouquet into a positional array instead of a keyed object, then deflates it.
+ * Enum values travel as their index in the tables below. Only ever append to these tables:
+ * reordering or removing an entry changes what existing links mean.
+ *
+ * Layout: [layout, theme, cover, wrapTint, wrapInner, ribbon, ribbonTint, fillerBits, slots,
+ *          fxPairs, style, note, letterPairs, photoCode?]
+ * Slots are [species, scale%, primary, rim, accent] with 0 for "same as the default" and
+ * trailing zeros dropped. fxPairs and letterPairs are flat [index, value, ...] lists holding
+ * only the values that differ from the defaults. Colours drop their '#'.
+ */
+const G2_LAYOUTS = ['dome', 'korean-fan', 'cascade', 'quintet', 'single'];
+const G2_THEMES = ['garden-crimson', 'pink-white', 'moonlight', 'sunset', 'bridal'];
+const G2_COVERS = ['none', 'kraft-pleat', 'korean-fold', 'newsprint', 'tulle-veil', 'ceramic-vase', 'glass-vase'];
+const G2_RIBBONS = ['satin', 'organza', 'twine', 'none'];
+const G2_STYLES = ['point-line', 'velvet-3d', 'pixel', 'ascii', 'paper', 'pressed', 'cyanotype', 'riso', 'plate', 'wireframe', 'crystal'];
+const G2_SPECIES = ['lily', 'peony', 'rose', 'iris', 'dahlia', 'anemone', 'orchid', 'tulip', 'sunflower'];
+const G2_FILLERS = ['buds', 'babys', 'leaves', 'eucalyptus', 'lavender', 'fern'];
+const G2_FX = ['pointScale', 'hairAmp', 'connAlpha', 'flowSpeed', 'bloom', 'sheen', 'mood', 'pixelSize', 'pixelPalette', 'pixelDither', 'asciiCols', 'asciiMode', 'inkStrength', 'risoPalette', 'printGrain'];
+const G2_LETTER = ['enabled', 'template', 'font', 'ink', 'sealColor', 'ruling', 'envelope', 'seal', 'monogram', 'postmark', 'postmarkCity', 'headerText', 'footerText', 'lockQuestion', 'lockHash', 'audio', 'to', 'body', 'from', 'photoCaption'];
+const G2_LETTER_ENUMS = {
+  font: ['script', 'calligraphy', 'serif', 'typewriter', 'sans'],
+  ruling: ['none', 'lines', 'grid'],
+  envelope: ['kraft', 'burgundy', 'ivory', 'sage', 'midnight'],
+  seal: ['heart', 'rose', 'celestial', 'butterfly', 'monogram'],
+};
+const G2_LETTER_COLORS = new Set(['ink', 'sealColor']);
+const LETTER_LIMITS = { monogram: 6, postmarkCity: 28, headerText: 60, footerText: 80, lockQuestion: 80, to: 80, body: 4000, from: 80, photoCaption: 60 };
+
+const packEnum = (table, v) => {
+  const i = table.indexOf(v);
+  return i >= 0 ? i : v;
+};
+const unpackEnum = (table, v) => (typeof v === 'number' ? table[v] : v);
+const packColor = v => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.slice(1) : v);
+const unpackColor = v => (typeof v === 'string' && /^[0-9a-fA-F]{6}$/.test(v) ? `#${v}` : v);
+
+function packGiftV2(spec, photoCode) {
+  const layout = LAYOUTS[spec.layout] || LAYOUTS.dome;
+  const fxDefaults = createSpecFromPreset('mixed-360').fx;
+  const fx = [];
+  G2_FX.forEach((k, i) => {
+    const v = spec.fx?.[k];
+    if (v !== undefined && v !== fxDefaults[k]) fx.push(i, v);
+  });
+  let fillerBits = 0;
+  G2_FILLERS.forEach((k, i) => { if (spec.fillers?.[k]) fillerBits |= 1 << i; });
+
+  const slots = spec.slots.map((sl, idx) => {
+    const def = resolveThemeColors(spec.theme, sl.species, idx);
+    const scale = Math.round(Number(sl.scale) * 100);
+    const tplScale = layout.slots[idx] ? Math.round(layout.slots[idx].scale * 100) : null;
+    const item = [
+      packEnum(G2_SPECIES, sl.species),
+      scale === tplScale ? 0 : scale,
+      sl.primary === def.primary ? 0 : packColor(sl.primary),
+      sl.rim === def.rim ? 0 : packColor(sl.rim),
+      sl.accent === def.accent ? 0 : packColor(sl.accent),
+    ];
+    while (item.length > 1 && item[item.length - 1] === 0) item.pop();
+    return item.length === 1 ? item[0] : item;
+  });
+
+  const lt = spec.letter || createDefaultLetter();
+  const letterDefaults = createDefaultLetter();
+  const letter = [];
+  G2_LETTER.forEach((k, i) => {
+    let v = lt[k];
+    if (v == null) return;
+    if (typeof letterDefaults[k] === 'boolean') v = !!v;
+    else if (typeof v === 'string' && LETTER_LIMITS[k]) v = v.slice(0, LETTER_LIMITS[k]);
+    if (v === letterDefaults[k]) return;
+    if (typeof v === 'boolean') v = v ? 1 : 0;
+    else if (G2_LETTER_ENUMS[k]) v = packEnum(G2_LETTER_ENUMS[k], v);
+    else if (G2_LETTER_COLORS.has(k)) v = packColor(v);
+    letter.push(i, v);
+  });
+
+  const packed = [
+    packEnum(G2_LAYOUTS, spec.layout),
+    packEnum(G2_THEMES, spec.theme),
+    packEnum(G2_COVERS, spec.cover),
+    packColor(spec.wrapTint),
+    packColor(spec.wrapInner),
+    packEnum(G2_RIBBONS, spec.ribbon),
+    packColor(spec.ribbonTint),
+    fillerBits,
+    slots,
+    fx,
+    packEnum(G2_STYLES, spec.style || 'point-line'),
+    (spec.note || '').slice(0, 140),
+    letter,
+  ];
+  if (photoCode) packed.push(photoCode);
+  return packed;
+}
+
+/** Turns a '#g2=' array back into the keyed shape that hydrateCompactSpec reads. */
+function unpackGiftV2(a) {
+  if (!Array.isArray(a) || !Array.isArray(a[8])) throw new Error('not a g2 gift');
+  const fx = {};
+  const fxPairs = Array.isArray(a[9]) ? a[9] : [];
+  for (let i = 0; i + 1 < fxPairs.length; i += 2) {
+    const k = G2_FX[fxPairs[i]];
+    if (k) fx[k] = fxPairs[i + 1];
+  }
+  const bits = Number(a[7]) || 0;
+  const fillers = {};
+  G2_FILLERS.forEach((k, i) => { fillers[k] = Boolean(bits & (1 << i)); });
+
+  const d = createDefaultLetter();
+  const lt = { ...d };
+  const letterPairs = Array.isArray(a[12]) ? a[12] : [];
+  for (let i = 0; i + 1 < letterPairs.length; i += 2) {
+    const k = G2_LETTER[letterPairs[i]];
+    if (!k) continue;
+    let v = letterPairs[i + 1];
+    if (typeof d[k] === 'boolean') v = Boolean(v);
+    else if (G2_LETTER_ENUMS[k]) v = unpackEnum(G2_LETTER_ENUMS[k], v);
+    else if (G2_LETTER_COLORS.has(k)) v = unpackColor(v);
+    lt[k] = v;
+  }
+
+  return {
+    l: unpackEnum(G2_LAYOUTS, a[0]),
+    t: unpackEnum(G2_THEMES, a[1]),
+    c: unpackEnum(G2_COVERS, a[2]),
+    wt: unpackColor(a[3]),
+    wi: unpackColor(a[4]),
+    r: unpackEnum(G2_RIBBONS, a[5]),
+    rt: unpackColor(a[6]),
+    f: fillers,
+    s: a[8].map(item => {
+      const x = Array.isArray(item) ? item : [item];
+      return [unpackEnum(G2_SPECIES, x[0]), unpackColor(x[2]) || undefined, unpackColor(x[3]) || undefined, unpackColor(x[4]) || undefined, x[1] ? x[1] / 100 : undefined];
+    }),
+    x: fx,
+    st: unpackEnum(G2_STYLES, a[10]),
+    n: typeof a[11] === 'string' ? a[11] : '',
+    lt: {
+      en: lt.enabled, tp: lt.template, fn: lt.font, ik: lt.ink, sc: lt.sealColor, rl: lt.ruling,
+      ev: lt.envelope, sl: lt.seal, mg: lt.monogram, pm: lt.postmark, pc: lt.postmarkCity,
+      ht: lt.headerText, ft: lt.footerText, lq: lt.lockQuestion, lh: lt.lockHash, au: lt.audio,
+      to: lt.to, bd: lt.body, fr: lt.from, pcap: lt.photoCaption, ph: typeof a[13] === 'string' ? a[13] : undefined,
+    },
+  };
+}
+
+async function deflateRaw(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function inflateRawText(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Response(stream).text();
+}
+
 /**
- * Gift link: '#g=' + deflated compact JSON, then optionally '~' + the photo bytes.
+ * Gift link: '#g2=' + deflated packed array, then optionally '~' + the photo bytes.
  * The photo is kept outside the deflated JSON so it is base64-encoded only once.
+ * Browsers without CompressionStream get the older, uncompressed '#g0=' form.
  */
 export async function encodeGiftHashAsync(spec) {
-  const compact = serializeSpecCompact(spec, true);
   const photo = photoToLinkParts(spec.letter?.photo);
-  if (photo && compact.lt) compact.lt.ph = photo.code;
-  const tail = photo && compact.lt ? `~${photo.b64url}` : '';
-  const rawBytes = new TextEncoder().encode(JSON.stringify(compact));
+  const tail = photo ? `~${photo.b64url}` : '';
   if (typeof CompressionStream === 'function') {
     try {
-      const stream = new Blob([rawBytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-      const buf = await new Response(stream).arrayBuffer();
-      return '#g=' + toBase64Url(new Uint8Array(buf)) + tail;
+      const packed = packGiftV2(spec, photo?.code);
+      return '#g2=' + toBase64Url(await deflateRaw(new TextEncoder().encode(JSON.stringify(packed)))) + tail;
     } catch {}
   }
-  return '#g0=' + toBase64Url(rawBytes) + tail;
+  const compact = serializeSpecCompact(spec, true);
+  if (photo && compact.lt) compact.lt.ph = photo.code;
+  return '#g0=' + toBase64Url(new TextEncoder().encode(JSON.stringify(compact))) + (photo && compact.lt ? tail : '');
 }
 
 function attachLinkPhoto(spec, raw, photoPart) {
@@ -764,18 +921,21 @@ function attachLinkPhoto(spec, raw, photoPart) {
   return spec;
 }
 
+/** Matches every gift fragment this app has ever produced: '#g2=', '#g=', '#g0=' and legacy '#b='. */
+export const GIFT_HASH_RE = /^#(g2|g0|g|b)=([A-Za-z0-9_-]+)(?:~([A-Za-z0-9_-]+))?/;
+
 /** Every link that carries a bouquet opens as a view-only gift, including legacy '#b=' edit links. */
 export async function decodeHashStateAsync(hash) {
   if (!hash) return null;
   try {
-    const m = /^#(g|g0|b)=([A-Za-z0-9_-]+)(?:~([A-Za-z0-9_-]+))?/.exec(hash);
+    const m = GIFT_HASH_RE.exec(hash);
     if (!m) return null;
     const [, kind, body, photoPart] = m;
     let raw;
-    if (kind === 'g') {
+    if (kind === 'g2' || kind === 'g') {
       if (typeof DecompressionStream !== 'function') return null;
-      const stream = new Blob([fromBase64Url(body)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      raw = JSON.parse(await new Response(stream).text());
+      const parsed = JSON.parse(await inflateRawText(fromBase64Url(body)));
+      raw = kind === 'g2' ? unpackGiftV2(parsed) : parsed;
     } else {
       raw = JSON.parse(new TextDecoder().decode(fromBase64Url(body)));
     }
