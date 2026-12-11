@@ -184,5 +184,84 @@ export function mountStudio({
     root.append(sTh);
   }
 
+  function getActiveSlot() {
+    if (selectedSlot === 'all') return spec.slots[0];
+    return spec.slots[selectedSlot] || spec.slots[0];
+  }
+
+  function mutateSelectedSlots(fn) {
+    spec.preset = 'custom';
+    if (selectedSlot === 'all') {
+      spec.slots.forEach(fn);
+    } else if (spec.slots[selectedSlot]) {
+      fn(spec.slots[selectedSlot]);
+    }
+    update();
+  }
+
+  function renderFlowersTab(root) {
+    const active = getActiveSlot();
+    const sSlot = makeSection('Bloom Target', selectedSlot === 'all' ? `All (${spec.slots.length})` : active.label);
+    const strip = el('div', 'slot-strip');
+
+    const allBtn = el('button', `slot-chip is-wide${selectedSlot === 'all' ? ' is-active' : ''}`, 'All');
+    allBtn.type = 'button';
+    allBtn.addEventListener('click', () => { selectedSlot = 'all'; renderTabBody(); });
+    strip.append(allBtn);
+
+    spec.slots.forEach((sl, idx) => {
+      const b = el('button', `slot-chip${selectedSlot === idx ? ' is-active' : ''}`, String(idx + 1).padStart(2, '0'));
+      b.type = 'button';
+      b.title = `${sl.label} (${SPECIES[sl.species]?.name || sl.species})`;
+      b.addEventListener('click', () => { selectedSlot = idx; renderTabBody(); });
+      strip.append(b);
+    });
+    sSlot.append(strip);
+    root.append(sSlot);
+
+    const sSp = makeSection('Species');
+    const gSp = el('div', 'grid-3');
+    const SPECIES_SHORT = {
+      lily: 'Lily', peony: 'Peony', rose: 'Rose',
+      iris: 'Iris', dahlia: 'Dahlia', anemone: 'Anemone',
+      orchid: 'Orchid', tulip: 'Tulip', sunflower: 'Sunflower',
+    };
+    const allMatchSpecies = selectedSlot === 'all'
+      ? spec.slots.every(s => s.species === spec.slots[0].species)
+      : false;
+    SPECIES_LIST.forEach(sp => {
+      const isActive = selectedSlot === 'all' ? (allMatchSpecies && active.species === sp.id) : active.species === sp.id;
+      const b = el('button', `opt-btn is-center is-compact${isActive ? ' is-active' : ''}`, SPECIES_SHORT[sp.id] || sp.name);
+      b.type = 'button';
+      b.title = `${sp.name} (${sp.latin})`;
+      b.addEventListener('click', () => {
+        mutateSelectedSlots(sl => { sl.species = sp.id; });
+      });
+      gSp.append(b);
+    });
+    sSp.append(gSp);
+    root.append(sSp);
+
+    const sCol = makeSection('Petal Colors');
+    const cRow = el('div', 'color-row');
+    [
+      ['primary', 'Heart'],
+      ['rim', 'Edge'],
+      ['accent', 'Center'],
+    ].forEach(([key, label]) => {
+      const wrap = el('label', 'color-well');
+      const inp = el('input');
+      inp.type = 'color';
+      inp.value = active[key];
+      inp.addEventListener('input', e => {
+        const val = e.target.value;
+        mutateSelectedSlots(sl => { sl[key] = val; });
+      });
+      wrap.append(inp, el('span', '', label));
+      cRow.append(wrap);
+    });
+    sCol.append(cRow);
+
+  }
   return {};
 }
