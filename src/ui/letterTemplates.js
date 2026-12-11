@@ -135,4 +135,66 @@ export const LETTER_TEMPLATES = [
     pad: { t: 78, r: 46, b: 62, l: 48 },
   },
 
+  // Vintage Postcard & Mail
+  {
+    id: 'favorite-postcard', name: 'Favorite Person Card', category: 'postcard', accentHex: '#a31c29',
+    mat: { c: '#e6dccd', vig: 0.1 },
+    paper: { x: 0, y: 0, w: 600, h: 800, edge: 'none', tex: 'cotton', c: '#e9dfd1' },
+    over: [
+      { k: 'postcard', x: -24, y: -12, w: 310, h: 176, r: -3, c: '#e2d6bf', e: 'torn' },
+      { k: 'script', x: 440, y: 560, w: 200, h: 280, c: '#efe1c3', text: 'yours, always', e: 'torn', fs: 26 },
+    ],
+    stickers: [
+      { k: 'favTitle', x: 158, y: 74, s: 0.9, r: -2 },
+      { k: 'camera', x: 70, y: 160, s: 0.7, r: -4 },
+      { k: 'seal', x: 336, y: 52, s: 0.9, r: 8 },
+      { k: 'heart', x: 520, y: 44, s: 0.62, r: 8 },
+      { k: 'heart', x: 474, y: 96, s: 0.55, r: -10 },
+      { k: 'heart', x: 528, y: 142, s: 0.6, r: 12 },
+      { k: 'heart', x: 482, y: 192, s: 0.52, r: -6 },
+      { k: 'envelopeMini', x: 104, y: 722, s: 0.95, r: -9 },
+      { k: 'roses', x: 300, y: 712, s: 1.05 },
+      { k: 'vinyl', x: 448, y: 712, s: 0.9 },
+    ],
+    write: { x: 60, y: 236, w: 400, h: 400 },
+  },
+  {
+    id: 'antique-watch', name: 'Antique Watch & Roses', category: 'postcard', accentHex: '#8d2431',
+    mat: { c: '#b39876', p: 'stripesDiag', pc: '#7a5f3e' },
+    under: [
+      { k: 'postcard', x: 18, y: 18, w: 280, h: 190, r: -8, c: '#e0d2b4' },
+      { k: 'postcard', x: 320, y: 600, w: 280, h: 190, r: 6, c: '#d9c8a6' },
+    ],
+    paper: { x: 70, y: 88, w: 460, h: 638, edge: 'torn', tex: 'cotton', c: '#e6d7ba', burn: true },
+    stickers: [
+      { k: 'butterfly', x: 502, y: 120, s: 0.75, r: 18, c: '#be893c' },
+      { k: 'watch', x: 100, y: 690, s: 1, r: -12 },
+      { k: 'roseSprig', x: 518, y: 702, s: 0.8, r: -30, c: '#9c2b3c' },
+    ],
+    pad: { t: 86, r: 58, b: 112, l: 52 },
+  },
+  {
+    id: 'par-avion', name: 'Par Avion Airmail', category: 'postcard', accentHex: '#c2313c',
+    mat: { c: '#ded7c7', p: 'linen', pc: '#8e8470', vig: 0.14 },
+    under: [{ k: 'airmail', x: 24, y: 36, w: 540, h: 360, r: -4 }],
+    paper: { x: 70, y: 120, w: 460, h: 630, edge: 'clean', tex: 'smooth', c: '#f8f5ec', border: 'airmail' },
+    stickers: [
+      { k: 'label', x: 196, y: 150, lines: ['PAR AVION'], s: 0.8, r: -3, bg: '#264b8c', fg: '#f7f3e8' },
+      { k: 'stamp', x: 470, y: 176, s: 0.8, r: 5, c: '#c2313c' },
+    ],
+    pad: { t: 112, r: 50, b: 56, l: 52 },
+    pm: { x: 438, y: 200 },
+  },
+  {
+    id: 'french-toile', name: 'French Toile & Music', category: 'postcard', accentHex: '#35517a',
+    mat: { c: '#cad3df', p: 'toile', pc: '#35517a', vig: 0.16 },
+    under: [{ k: 'music', x: 340, y: 22, w: 240, h: 330, r: 6, c: '#f1ece0' }],
+    paper: { x: 60, y: 78, w: 470, h: 658, edge: 'clean', tex: 'fine', c: '#f6f2e8', border: 'double', bc: '#35517a' },
+    stickers: [
+      { k: 'tape', x: 112, y: 82, s: 0.75, r: -30, c: '#c9d4e6' },
+      { k: 'butterfly', x: 506, y: 112, s: 0.8, r: 16, c: '#3c5884' },
+    ],
+    pad: { t: 88, r: 60, b: 64, l: 56 },
+  },
+
 ];
