@@ -366,4 +366,94 @@ const SCRAP_ART = {
     C.defs.push(`<pattern id="${id}" width="${g}" height="${g}" patternUnits="userSpaceOnUse"><rect width="${g}" height="${g}" fill="${s.c || '#fbf6ef'}"/><rect width="${g / 2}" height="${g}" fill="${c}" opacity="0.5"/><rect width="${g}" height="${g / 2}" fill="${c}" opacity="0.5"/></pattern>`);
     return `<rect x="${s.x - 20}" y="${s.y - 20}" width="${s.w + 40}" height="${s.h + 40}" fill="url(#${id})"/>`;
   },
+  postcard: (s) => {
+    const { x, y, w, h } = s;
+    const ink = '#5b4a3a';
+    let o = `<text x="${x + 18}" y="${y + 34}" font-family="Georgia,serif" font-size="19" letter-spacing="4" fill="${ink}" opacity="0.7">POST CARD</text>`;
+    o += `<rect x="${x + w - 62}" y="${y + 14}" width="44" height="54" fill="none" stroke="${ink}" stroke-dasharray="3 3" opacity="0.5"/>`;
+    o += `<line x1="${r1(x + w * 0.52)}" y1="${y + 50}" x2="${r1(x + w * 0.52)}" y2="${y + h - 16}" stroke="${ink}" opacity="0.32"/>`;
+    for (let i = 0; i < 4; i++) {
+      const ly = r1(y + h * 0.45 + i * 22);
+      o += `<line x1="${r1(x + w * 0.56)}" y1="${ly}" x2="${x + w - 18}" y2="${ly}" stroke="${ink}" opacity="0.3"/>`;
+    }
+    let paths = '';
+    for (let yy = y + 64; yy < y + h - 14; yy += 18) paths += wavyRow(x + 18, yy, w * 0.52 - 30);
+    o += `<path d="${paths}" fill="none" stroke="#3d3027" stroke-width="1.3" opacity="0.5"/>`;
+    o += `<circle cx="${x + w - 74}" cy="${y + 58}" r="22" fill="none" stroke="${ink}" stroke-width="1.4" opacity="0.4"/>`;
+    return o;
+  },
+  music: (s) => {
+    let o = '';
+    let notes = '';
+    for (let gy = s.y + 30; gy < s.y + s.h - 20; gy += 48) {
+      for (let k = 0; k < 5; k++) o += `M${s.x + 12} ${gy + k * 6}H${s.x + s.w - 12}`;
+      for (let nx = s.x + 30; nx < s.x + s.w - 20; nx += 26) {
+        const ny = gy + ((nx * 7) % 5) * 3;
+        notes += `<ellipse cx="${nx}" cy="${ny}" rx="4" ry="3" transform="rotate(-20 ${nx} ${ny})" fill="#2b3550" opacity="0.6"/><line x1="${nx + 3.6}" y1="${ny}" x2="${nx + 3.6}" y2="${ny - 18}" stroke="#2b3550" stroke-width="1" opacity="0.6"/>`;
+      }
+    }
+    return `<path d="${o}" stroke="#2b3550" stroke-width="0.8" opacity="0.45"/>${notes}`;
+  },
+  airmail: (s, C) => {
+    const id = `${C.u}-am${C.n++}`;
+    C.defs.push(`<pattern id="${id}" width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="36" fill="#c2313c"/><rect x="9" width="9" height="36" fill="#f7f3e8"/><rect x="18" width="9" height="36" fill="#264b8c"/><rect x="27" width="9" height="36" fill="#f7f3e8"/></pattern>`);
+    return `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="url(#${id})"/>
+      <rect x="${s.x + 12}" y="${s.y + 12}" width="${s.w - 24}" height="${s.h - 24}" fill="#f4efe2"/>
+      <text x="${s.x + 30}" y="${s.y + 46}" font-family="Georgia,serif" font-size="15" letter-spacing="3" fill="#264b8c" opacity="0.8">PAR AVION · BY AIR MAIL</text>`;
+  },
+  grid: (s, C) => {
+    const id = `${C.u}-gd${C.n++}`;
+    C.defs.push(`<pattern id="${id}" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#7d8a5c" stroke-width="0.8" opacity="0.35"/></pattern>`);
+    return `<rect x="${s.x - 10}" y="${s.y - 10}" width="${s.w + 20}" height="${s.h + 20}" fill="url(#${id})"/>`;
+  },
+  cyanotype: (s) => {
+    let o = '';
+    [[0.3, 0.35, -20, 1.4], [0.72, 0.55, 18, 1.2], [0.4, 0.82, -6, 1]].forEach(([fx, fy, r, sc]) => {
+      o += `<g transform="translate(${r1(s.x + s.w * fx)} ${r1(s.y + s.h * fy)}) rotate(${r}) scale(${sc})" opacity="0.82">${fernArt('#eef5ff')}</g>`;
+    });
+    return o;
+  },
 };
+
+const CUSTOM_SHAPE = {
+  lace: (s, C) => {
+    const cx = s.x + s.w / 2, cy = s.y + s.h / 2, R = s.w / 2 - 12;
+    const n = 30;
+    let sc = '';
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2;
+      sc += `<circle cx="${r1(cx + Math.cos(a) * R)}" cy="${r1(cy + Math.sin(a) * R)}" r="12" fill="${s.c || '#fffafc'}"/>`;
+    }
+    let holes = '';
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2;
+      holes += `<circle cx="${r1(cx + Math.cos(a) * (R - 18))}" cy="${r1(cy + Math.sin(a) * (R - 18))}" r="3.4" fill="none" stroke="#efc3d1" stroke-width="1"/>`;
+    }
+    return `<g filter="url(#${C.u}-sh)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.c || '#fffafc'}"/>${sc}</g>
+      ${holes}<circle cx="${cx}" cy="${cy}" r="${R - 32}" fill="none" stroke="#efc3d1" stroke-width="1" stroke-dasharray="2 4"/>`;
+  },
+  kraftTag: (s, C) => {
+    const { x, y, w, h } = s;
+    return `<g filter="url(#${C.u}-sh)"><path d="M${x + 26} ${y} H${x + w - 26} L${x + w} ${y + 30} V${y + h} H${x} V${y + 30} Z" fill="${s.c || '#b08a5c'}"/></g>
+      <circle cx="${x + w / 2}" cy="${y + 26}" r="7" fill="#7a5f3e"/><circle cx="${x + w / 2}" cy="${y + 26}" r="4" fill="#d9c4a3"/>
+      <path d="M${x + w / 2} ${y + 26} C${x + w / 2 - 30} ${y - 30} ${x - 40} ${y - 10} ${x - 70} ${y + 20}" fill="none" stroke="#efe6d4" stroke-width="2"/>`;
+  },
+};
+
+function scrapMarkup(s, C) {
+  if (CUSTOM_SHAPE[s.k]) {
+    const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+    return `<g transform="rotate(${s.r || 0} ${cx} ${cy})">${CUSTOM_SHAPE[s.k](s, C)}</g>`;
+  }
+  const { x, y, w, h, r = 0 } = s;
+  const cx = x + w / 2, cy = y + h / 2;
+  const id = `${C.u}-sc${C.n++}`;
+  const shp = shapeEls(s.e || 'clean', x, y, w, h, C.rand);
+  C.defs.push(`<clipPath id="${id}">${shp('')}</clipPath>`);
+  const inner = SCRAP_ART[s.k]?.(s, C) || '';
+  const grain = C.thumb ? '' : `<rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" filter="url(#${C.u}-gr)"/>`;
+  return `<g transform="rotate(${r} ${cx} ${cy})"><g filter="url(#${C.u}-sh)">${shp(`fill="${s.c || '#ece5d6'}"`)}</g><g clip-path="url(#${id})">${inner}${grain}</g></g>`;
+}
+
+/* ---------- Mat ---------- */
+
