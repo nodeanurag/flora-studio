@@ -104,3 +104,53 @@ function updateSpecimenTag(spec) {
   specimenTagEl.append(kEl, nEl);
 }
 
+function syncScene(spec, opts = {}) {
+  const st = spec.style;
+  const isPoint = st === 'point-line';
+  const isAscii = st === 'ascii';
+
+  canvasGL.style.display = isPoint ? 'block' : 'none';
+  canvasAscii.style.display = isAscii ? 'block' : 'none';
+  canvas3D.style.display = (!isPoint && !isAscii) ? 'block' : 'none';
+
+  document.body.classList.toggle('theme-paper', LIGHT_PAPER_STYLES.has(st));
+  document.body.classList.toggle('theme-cyan', st === 'cyanotype');
+  canvas3D.classList.toggle('is-pixel', st === 'pixel');
+  updateSpecimenTag(spec);
+
+  if (isPoint) {
+    const r = getRenderer.point();
+    if (!opts.fxOnly) {
+      activeLod = currentLod();
+      const dirty = store.sync(spec, activeLod);
+      r.syncBuffers(store, dirty);
+      uiApi?.setPointCount(countPoints(), 'pts');
+    }
+    r.resize();
+  } else {
+    const r = getRenderer.three();
+    if (!opts.fxOnly) {
+      r.syncScene(spec);
+      uiApi?.setPointCount(r.triCount, 'tris');
+    }
+    r.resize();
+    if (isAscii) getRenderer.ascii().resize();
+  }
+}
+
+let t = 0;
+let xOff = isLanding && window.innerWidth >= 720
+  ? 0.34
+  : (!isGiftMode && !isLanding && window.innerWidth >= 720 ? 312 / Math.max(720, window.innerWidth) : 0);
+let yOff = isLanding && window.innerWidth < 720 ? -0.46 : 0;
+
+function renderCurrentRenderer(view) {
+  if (initialSpec.style === 'point-line') {
+    pointRenderer?.render(t, view, initialSpec);
+  } else if (initialSpec.style === 'ascii') {
+    if (threeRenderer && asciiRenderer) asciiRenderer.render(t, view, initialSpec, threeRenderer);
+  } else {
+    threeRenderer?.render(t, view, initialSpec);
+  }
+}
+
