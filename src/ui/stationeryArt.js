@@ -171,3 +171,49 @@ function roseSprigArt(c = '#c4475e') {
     ${roseHead(6, -22, 16, c)}`;
 }
 
+const STICKERS = {
+  bow: st => bowArt(st.c || '#8e111f'),
+  heartsTag: () => `<rect x="-54" y="-17" width="108" height="34" rx="17" fill="#fffaf5"/>
+    <path d="${heartD(-30, 1, 1.32)}" fill="#8a4450"/><path d="${heartD(0, 1, 1.32)}" fill="#b8394c"/><path d="${heartD(30, 1, 1.32)}" fill="#e0707c"/>`,
+  heart: st => `<path d="${heartD(0, 0, 2.1)}" fill="${st.c || '#c01f2e'}"/><path d="M-14 -12 Q-10 -18 -4 -16" stroke="#fff" stroke-width="2" fill="none" opacity="0.45" stroke-linecap="round"/>`,
+  thumbHeart: () => `<path d="${heartD(0, 0, 2.3)}" fill="#8a1626" opacity="0.85"/>` +
+    [0.82, 0.64, 0.46, 0.28].map(k => `<path d="${heartD(0, 0, 2.3 * k)}" fill="none" stroke="#c0505e" stroke-width="0.9" opacity="0.55"/>`).join(''),
+  cherries: () => `<g transform="translate(-44 -46) scale(1.4)">
+    <path d="M26 36 Q31 18 39 8 M45 39 Q43 22 39 8" fill="none" stroke="#4f6d31" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="32" cy="11" rx="6" ry="3" transform="rotate(-24 32 11)" fill="#63873e"/>
+    <circle cx="24" cy="42" r="11" fill="#8b0d1b"/><ellipse cx="20" cy="38" rx="3.2" ry="1.8" transform="rotate(-30 20 38)" fill="#f6a6b0" opacity="0.7"/>
+    <circle cx="44" cy="44" r="10.5" fill="#9c1121"/><ellipse cx="40" cy="40" rx="3" ry="1.8" transform="rotate(-30 40 40)" fill="#f6a6b0" opacity="0.7"/></g>`,
+  pin: () => `<g transform="translate(-54 -24) scale(1.6)">
+    <path d="M12 15 A7 7 0 1 1 19 8 L55 8 A6 6 0 1 1 55 20 L18 20" fill="none" stroke="#c9d0d9" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M12 15 A7 7 0 1 1 19 8 L55 8" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.85"/>
+    <rect x="49" y="5" width="11" height="14" rx="4" fill="#b2bcc9" stroke="#6f7a88" stroke-width="1"/></g>`,
+  clip: () => `<g transform="translate(-28 -54) scale(1.5)">
+    <path d="M13 18 L13 54 A9 9 0 0 0 31 54 L31 15 A7 7 0 0 0 17 15 L17 48 A4.5 4.5 0 0 0 26 48 L26 20" fill="none" stroke="#c39a4a" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M13 18 L13 54" fill="none" stroke="#fff3cf" stroke-width="0.9" opacity="0.7"/></g>`,
+  star: st => {
+    const c = st.c || '#8a2321';
+    return `<path d="${starD(40)}" fill="${c}" stroke="${shade(c, 0.18)}" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="${starD(31)}" fill="none" stroke="${shade(c, 0.55)}" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.7"/>
+      <path d="${starD(14)}" fill="${shade(c, -0.18)}" opacity="0.55"/>`;
+  },
+  seal: (st, ctx) => `<g transform="translate(-48 -48) scale(2)">${waxSealInner(ctx.seal.id, ctx.seal.color, ctx.seal.monogram)}</g>`,
+  camera: () => `<rect x="-48" y="-26" width="96" height="60" rx="8" fill="#1d1c1c"/>
+    <rect x="-48" y="-14" width="96" height="12" fill="#323131"/>
+    <rect x="-38" y="-36" width="22" height="12" rx="3" fill="#1d1c1c"/>
+    <rect x="-10" y="-34" width="30" height="10" rx="2" fill="#3a3939"/>
+    <circle cx="6" cy="6" r="24" fill="#ebe7df"/><circle cx="6" cy="6" r="19" fill="#1d1c1c"/>
+    <circle cx="6" cy="6" r="12" fill="#3d4a56"/><circle cx="2" cy="2" r="4" fill="#cfd8e0" opacity="0.85"/>
+    <rect x="33" y="-22" width="10" height="6" rx="1" fill="#ebe7df"/>`,
+  vinyl: () => `<circle r="48" fill="#141414"/>
+    ${[42, 36, 30, 24].map(r => `<circle r="${r}" fill="none" stroke="#2c2c2c" stroke-width="1.2"/>`).join('')}
+    <path d="M-30 -30 A42 42 0 0 1 10 -41" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.1" stroke-linecap="round"/>
+    <circle r="15" fill="#dcd5c6"/><circle r="15" fill="none" stroke="#a49a86" stroke-width="1"/><circle r="2.6" fill="#0b0b0b"/>`,
+  roses: () => `<path d="M-6 54 Q-10 24 -20 -6 M-6 54 Q0 20 10 -18 M-6 54 Q8 30 22 4 M-6 54 Q-4 30 -6 10" fill="none" stroke="#5c7a45" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-12 30 C-30 26 -36 14 -34 6 C-22 10 -14 18 -12 30Z" fill="#5f7d48"/>
+    <path d="M2 26 C16 20 28 24 32 32 C20 36 8 34 2 26Z" fill="#5f7d48"/>
+    ${roseHead(-20, -12, 15, '#e7a0ae')}${roseHead(10, -24, 17, '#eeb2be')}${roseHead(23, 0, 14, '#e391a1')}${roseHead(-5, 8, 14, '#f0bcc6')}`,
+  envelopeMini: () => `<rect x="-42" y="-28" width="84" height="58" rx="3" fill="#d8c3a0"/>
+    <path d="M-42 -28 L0 8 L42 -28" fill="none" stroke="#a88d66" stroke-width="1.6"/>
+    <path d="M-42 30 L-8 2 M42 30 L8 2" fill="none" stroke="#b49a72" stroke-width="1.2"/>
+    <path d="${heartD(0, 2, 1.5)}" fill="#c01f2e"/>`,
+};
