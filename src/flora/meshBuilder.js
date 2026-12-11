@@ -216,3 +216,73 @@ function addEllipsoidMesh(acc, center, axA, axB, axC, ra, rb, rc, col, segU = 6,
   }
 }
 
+function addStamensMesh(acc, fr, L, count, hasPistil, cfg, rng) {
+  const base = rng.rnd(0, TAU);
+  const total = count + (hasPistil ? 1 : 0);
+  const spreadBase = cfg.spread || [0.28, 0.42];
+  const lenScale = cfg.lenScale || 1;
+  for (let i = 0; i < total; i++) {
+    const pist = hasPistil && i === total - 1;
+    const a = pist ? rng.rnd(0, TAU) : base + i * TAU / count + rng.rnd(-0.2, 0.2);
+    const len = L * lenScale * (pist ? 0.78 : rng.rnd(0.52, 0.68));
+    const spread = pist ? 0.10 : rng.rnd(spreadBase[0], spreadBase[1]);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const pts = [], radii = [];
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      const r = spread * len * t * t;
+      const z = len * t * (1 - 0.15 * t);
+      pts.push(fr.pt([ca * r, sa * r, z]));
+      radii.push(0.008 * L * (1.2 - 0.4 * t));
+    }
+    addTubeMesh(acc, pts, radii, 4, t => (
+      pist ? [0.72, 0.80, 0.42] : mix3(cfg.filA || [0.80, 0.86, 0.36], cfg.filB || [0.97, 0.80, 0.20], t)
+    ), true);
+
+    const tip = pts[pts.length - 1], t0 = pts[pts.length - 2];
+    const ax = norm([tip[0] - t0[0], tip[1] - t0[1], tip[2] - t0[2]]);
+    const side = norm(cross(ax, fr.dir([ca, sa, 0.3])));
+    const o2 = norm(cross(ax, side));
+    const antCol = pist ? [0.48, 0.56, 0.24] : (cfg.antB || [0.96, 0.58, 0.18]);
+    if (pist) {
+      addEllipsoidMesh(acc, tip, side, o2, ax, 0.025 * L, 0.025 * L, 0.024 * L, antCol, 5, 6);
+    } else {
+      addEllipsoidMesh(acc, tip, side, o2, ax, (cfg.antherL || 0.068) * L, (cfg.antherR || 0.02) * L, (cfg.antherR || 0.02) * L, antCol, 5, 6);
+    }
+  }
+}
+
+function buildSlotMesh(acc, slot, lSlot, coarse, rng) {
+  const sp = SPECIES[slot.species] || SPECIES.lily;
+  const L = sp.baseScale * (slot.scale || lSlot.scale || 1);
+  const fr = frame(lSlot.pos, lSlot.axis);
+  const P = {
+    primary: hexToRgb(slot.primary),
+    rim: hexToRgb(slot.rim),
+    accent: hexToRgb(slot.accent),
+  };
+  const nu = coarse ? 6 : 16;
+  const nv = coarse ? 4 : 8;
+
+  emitSpecies(sp.id, fr, L, P, rng, {
+    mesh: true,
+    coarse,
+    petal: (o, style, _pt, _hair, mNu, mNv) => addPetalMesh(acc, fr, o, style, mNu ?? nu, mNv ?? nv, rng, coarse),
+    stamens: (stL, count, hasPistil, cfg) => addStamensMesh(acc, fr, stL, count, hasPistil, cfg, rng),
+    center: (kind, arg) => {
+      if (kind === 'dahlia') {
+        addEllipsoidMesh(acc, fr.center, fr.X, fr.Y, fr.Z, 0.16 * L, 0.16 * L, 0.08 * L, P.accent, 6, 8);
+      } else if (kind === 'anemone') {
+        addEllipsoidMesh(acc, fr.center, fr.X, fr.Y, fr.Z, 0.15 * L, 0.15 * L, 0.11 * L, shiftColor(P.accent, 0.72), 6, 10);
+      } else if (kind === 'orchid') {
+        const cx = Math.cos(arg), cy = Math.sin(arg);
+        const colPos = fr.pt([cx * 0.07 * L, cy * 0.07 * L, 0.09 * L]);
+        addEllipsoidMesh(acc, colPos, fr.dir([cx, cy, 0.3]), fr.dir([-cy, cx, 0]), fr.Z, 0.085 * L, 0.06 * L, 0.055 * L, mix3(P.rim, [0.98, 0.88, 0.42], 0.4), 5, 7);
+      } else if (kind === 'sunflower') {
+        addEllipsoidMesh(acc, fr.pt([0, 0, 0.02 * L]), fr.X, fr.Y, fr.Z, 0.26 * L, 0.26 * L, 0.085 * L, shiftColor(P.accent, 0.52), 7, 14);
+        addEllipsoidMesh(acc, fr.center, fr.X, fr.Y, fr.Z, 0.33 * L, 0.33 * L, 0.065 * L, mix3(P.accent, P.primary, 0.65), 6, 14);
+      }
+    },
+  });
+}
+
