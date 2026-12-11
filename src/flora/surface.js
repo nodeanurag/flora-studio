@@ -252,3 +252,41 @@ export function addLeaf(fr, az, L, rng, outPts, outHair, outSamples) {
   }, 1600, 55, rng, outPts, outHair, outSamples);
 }
 
+export function addEucalyptus(p0, ctrl, p2, rng, outPts, outHair, outSamples) {
+  const { rand, rnd } = rng;
+  for (let i = 0; i < 420; i++) {
+    const t = rand(), m = 1 - t, th = rnd(0, TAU), r = 0.011;
+    const cx = m * m * p0[0] + 2 * m * t * ctrl[0] + t * t * p2[0];
+    const cy = m * m * p0[1] + 2 * m * t * ctrl[1] + t * t * p2[1];
+    const cz = m * m * p0[2] + 2 * m * t * ctrl[2] + t * t * p2[2];
+    const sh = rnd(0.8, 1.15);
+    put(outPts, cx + Math.cos(th) * r, cy, cz + Math.sin(th) * r, 0.22 * sh, 0.38 * sh, 0.32 * sh, 0, 0, 0, rand(), 0);
+  }
+  for (let k = 1; k <= 7; k++) {
+    const t = 0.20 + 0.76 * (k / 7), m = 1 - t;
+    const pos = [0, 1, 2].map(q => m * m * p0[q] + 2 * m * t * ctrl[q] + t * t * p2[q]);
+    const tan = norm([0, 1, 2].map(q => 2 * m * (ctrl[q] - p0[q]) + 2 * t * (p2[q] - ctrl[q])));
+    const side = norm(cross(tan, [0, 1, 0]));
+    const lSize = 0.15 * (1.15 - 0.55 * t);
+    for (const sgn of [-1, 1]) {
+      const dir = norm([side[0] * sgn + tan[0] * 0.4, 0.35, side[2] * sgn + tan[2] * 0.4]);
+      const fr = {
+        ...(() => {
+          const Z = dir;
+          let X = cross([0, 1, 0], Z);
+          if (Math.hypot(X[0], X[1], X[2]) < 1e-3) X = [1, 0, 0];
+          X = norm(X);
+          return { X, Y: cross(Z, X), Z, center: pos };
+        })(),
+      };
+      addPetal(fr, {
+        L: lSize, W: lSize * 0.52, az: 0, p1: 0.52, p2: 0.44, keel: 0.02,
+        phi0: 0.9, a1: 0.2, a2: 0, tw: sgn * 0.25, bend: 0, k: -0.15, ruf: 0.04, fr: 8, ph: 0,
+      }, {
+        sampleStep: 28, hairBase: [0.5, 0.72, 0.65], hairTip: [0.78, 0.92, 0.85], hairScale: 0.4,
+        color: (u, _v, av) => mix3([0.18, 0.38, 0.34], [0.54, 0.74, 0.66], 0.3 + 0.5 * u + 0.2 * av),
+      }, 200, 12, rng, outPts, outHair, outSamples);
+    }
+  }
+}
+
