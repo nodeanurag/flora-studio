@@ -179,5 +179,28 @@ export function createLetterOverlay({ rootEl, spec, isGiftMode, onLetterMutate, 
     envWrap.append(btn, hint);
   }
 
+  function clearUnbox() {
+    unboxTimers.forEach(clearTimeout);
+    unboxTimers = [];
+    unboxing = false;
+  }
+
+  function buildUnbox(lt, tpl) {
+    const env = ENVELOPE_STOCKS[lt.envelope] || ENVELOPE_STOCKS.kraft;
+    const ub = document.createElement('div');
+    ub.className = 'unbox';
+    ub.title = 'Click to skip';
+    const envEl = document.createElement('div');
+    envEl.className = 'unbox-env';
+    applyEnvelopeVars(envEl, env);
+    envEl.style.setProperty('--paper', tpl.paperHex);
+    envEl.innerHTML = `<div class="ub-back"></div><div class="ub-stub"></div><div class="ub-front"><span class="ub-to"></span></div><div class="ub-flap"></div>
+      <div class="ub-seal"><span class="ub-seal-half is-left">${createWaxSealSvg(lt.seal, sealColorFor(lt, tpl), lt.monogram, 'ub-seal-svg')}</span><span class="ub-seal-half is-right">${createWaxSealSvg(lt.seal, sealColorFor(lt, tpl), lt.monogram, 'ub-seal-svg')}</span></div>`;
+    const name = recipientName(lt);
+    envEl.querySelector('.ub-to').textContent = name ? `for ${name}` : '';
+    ub.append(envEl);
+    return ub;
+  }
+
   return { open() {}, close() {}, refresh() {}, isOpen: () => false };
 }
