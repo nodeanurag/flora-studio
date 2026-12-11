@@ -343,3 +343,23 @@ export function addBabysBreath(fr, L, rng, outPts, outHair, outSamples) {
   });
 }
 
+export function addStem3(p0, p1, p2, rad, nPts, rng, outPts, outSamples) {
+  const { rand, rnd } = rng;
+  const d01 = dist3(p0, p1), d12 = dist3(p1, p2);
+  const t1 = clamp(d01 / (d01 + d12), 0.45, 0.82);
+  for (let i = 0; i < nPts; i++) {
+    const t = rand(), th = rnd(0, TAU);
+    const L0 = ((t - t1) * (t - 1)) / ((-t1) * (-1));
+    const L1 = (t * (t - 1)) / (t1 * (t1 - 1));
+    const L2 = (t * (t - t1)) / (1 - t1);
+    const cx = L0 * p0[0] + L1 * p1[0] + L2 * p2[0];
+    const cy = L0 * p0[1] + L1 * p1[1] + L2 * p2[1];
+    const cz = L0 * p0[2] + L1 * p1[2] + L2 * p2[2];
+    const nx = Math.cos(th), nz = Math.sin(th);
+    const px = cx + nx * rad, pz = cz + nz * rad;
+    const sh = (0.28 + 0.75 * lightAt(nx, 0, nz)) * rnd(0.82, 1.14);
+    put(outPts, px, cy, pz, 0.20 * sh, 0.41 * sh, 0.15 * sh, 0, 0, 0, rand(), 0);
+    if (outSamples && i % 55 === 0) outSamples.push([px, cy, pz]);
+  }
+}
+
