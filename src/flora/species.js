@@ -327,3 +327,20 @@ function emitSunflower(fr, L, P, rng, em) {
   }
 }
 
+const SPECIES_EMITTERS = {
+  lily: emitLily,
+  peony: emitPeony,
+  rose: emitRose,
+  iris: emitIris,
+  dahlia: emitDahlia,
+  anemone: emitAnemone,
+  orchid: emitOrchid,
+  tulip: emitTulip,
+  sunflower: emitSunflower,
+};
+
+/** Emits parametric species petals, stamens, and centers into a Point-Line or Mesh adapter. */
+export function emitSpecies(speciesId, fr, L, P, rng, emitter) {
+  (SPECIES_EMITTERS[speciesId] || emitLily)(fr, L, P, rng, emitter);
+}
+
