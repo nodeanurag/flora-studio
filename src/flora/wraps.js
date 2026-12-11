@@ -416,4 +416,30 @@ export function buildCover(waist, coverId, wrapTintHex, wrapInnerHex, coverScale
     return;
   }
 
+  // Sheets mode: sample points biased slightly toward upper sculpted collars + crisp edge hairs
+  const pt = [0, 0, 0];
+  for (const sheet of recipe.sheets) {
+    for (let i = 0; i < sheet.pts; i++) {
+      // Focus 76% of density above waist pinch so collars stay crisp and luminous
+      const s = rand() < 0.76 ? WAIST_RATIO + (1 - WAIST_RATIO) * Math.pow(rand(), 0.78) : rand() * WAIST_RATIO;
+      const v = rnd(-1, 1);
+      const pleat = evalWrapSheetPoint(sheet, s, v, waist, coverScale, envAt, pt);
+      const nr = evalWrapSheetNormal(sheet, s, v, waist, coverScale, envAt, pt);
+      const c = evalWrapSheetColor(sheet, s, v, pleat);
+      let shade = (0.50 + 0.62 * lightAt(nr[0], nr[1], nr[2])) * rnd(0.90, 1.10);
+      if (s > 0.94 || Math.abs(v) > 0.94) shade *= 1.18;
+      put(outPts, pt[0], pt[1], pt[2], Math.min(1, c[0] * shade), Math.min(1, c[1] * shade), Math.min(1, c[2] * shade), 0, 0, 0, rand(), 0);
+    }
+    for (let i = 0; i < sheet.hair; i++) {
+      const v = rnd(-1, 1);
+      evalWrapSheetPoint(sheet, 0.99, v, waist, coverScale, envAt, pt);
+      const nr = evalWrapSheetNormal(sheet, 0.99, v, waist, coverScale, envAt, pt);
+      const cA = sheet.colB;
+      const cB = [1.0, 0.99, 0.98];
+      const d = norm([nr[0] * 0.65 + rnd(-0.22, 0.22), 0.75 + rnd(-0.18, 0.18), nr[2] * 0.65 + rnd(-0.22, 0.22)]);
+      const len = rnd(0.022, 0.055), seed = rand();
+      put(outHair, pt[0], pt[1], pt[2], cA[0], cA[1], cA[2], d[0] * len, d[1] * len, d[2] * len, seed, 0);
+      put(outHair, pt[0], pt[1], pt[2], cB[0], cB[1], cB[2], d[0] * len, d[1] * len, d[2] * len, seed, 1);
+    }
+  }
 }
