@@ -173,3 +173,46 @@ export function addPetal(fr, o, style, nPts, nHair, rng, outPts, outHair, outSam
   }
 }
 
+export function addStamens(fr, L, count, hasPistil, cfg, rng, outPts) {
+  const { rand, rnd } = rng;
+  const base = rnd(0, TAU);
+  const total = count + (hasPistil ? 1 : 0);
+  const spreadBase = cfg.spread || [0.28, 0.42];
+  const lenScale = cfg.lenScale || 1;
+  for (let i = 0; i < total; i++) {
+    const pist = hasPistil && i === total - 1;
+    const a = pist ? rnd(0, TAU) : base + i * TAU / count + rnd(-0.2, 0.2);
+    const len = L * lenScale * (pist ? 0.78 : rnd(0.52, 0.68));
+    const spread = pist ? 0.10 : rnd(spreadBase[0], spreadBase[1]);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const at = t => [ca * spread * len * t * t, sa * spread * len * t * t, len * t * (1 - 0.15 * t)];
+    const filPts = cfg.filPts || 220;
+    for (let k = 0; k < filPts; k++) {
+      const t = rand(), p = at(t), j = 0.007 * L;
+      const c = pist ? [0.72, 0.80, 0.42] : mix3(cfg.filA || [0.80, 0.86, 0.36], cfg.filB || [0.97, 0.80, 0.20], t);
+      const sh = rnd(0.75, 1.15);
+      const wp = fr.pt([p[0] + rnd(-j, j), p[1] + rnd(-j, j), p[2] + rnd(-j, j)]);
+      put(outPts, wp[0], wp[1], wp[2], Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+    }
+    const tip = at(1), t0 = at(0.96);
+    const ax = norm([tip[0] - t0[0], tip[1] - t0[1], tip[2] - t0[2]]);
+    const side = norm(cross(ax, [ca, sa, 0.3]));
+    const tipPts = pist ? 100 : (cfg.tipPts || 170);
+    for (let k = 0; k < tipPts; k++) {
+      const s = rnd(-1, 1), th = rnd(0, TAU), rr = (pist ? 0.024 : (cfg.antherR || 0.02)) * L * Math.sqrt(1 - s * s);
+      const along = pist ? ax : side;
+      const o2 = cross(along, pist ? side : ax);
+      const hl = (pist ? 0.022 : (cfg.antherL || 0.072)) * L;
+      const other = pist ? side : ax;
+      const lp = [
+        tip[0] + along[0] * s * hl + (o2[0] * Math.cos(th) + other[0] * Math.sin(th)) * rr,
+        tip[1] + along[1] * s * hl + (o2[1] * Math.cos(th) + other[1] * Math.sin(th)) * rr,
+        tip[2] + along[2] * s * hl + (o2[2] * Math.cos(th) + other[2] * Math.sin(th)) * rr,
+      ];
+      const c = pist ? [0.45, 0.54, 0.22] : mix3(cfg.antA || [0.64, 0.24, 0.06], cfg.antB || [0.96, 0.60, 0.20], rand());
+      const wp = fr.pt(lp);
+      put(outPts, wp[0], wp[1], wp[2], c[0], c[1], c[2], 0, 0, 0, rand(), 0);
+    }
+  }
+}
+
