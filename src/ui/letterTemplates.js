@@ -313,3 +313,46 @@ export const LETTER_TEMPLATES = [
   },
 ].map(t => ({ ...t, matHex: t.mat.c, paperHex: t.paper.c }));
 
+export const LETTER_TEMPLATES_BY_ID = Object.fromEntries(LETTER_TEMPLATES.map(t => [t.id, t]));
+
+export function resolveTemplate(id) {
+  return LETTER_TEMPLATES_BY_ID[id] || LETTER_TEMPLATES_BY_ID['burgundy-cherries'];
+}
+
+export function createWaxSealSvg(sealId = 'heart', color = '#8c1722', monogram = 'A & S', cls = 'lt-seal') {
+  return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${waxSealInner(sealId, color, monogram)}</svg>`;
+}
+
+/* ---------- Ink contrast ---------- */
+
+function luminance(hex) {
+  const n = parseInt(String(hex || '#000').replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+  const lin = v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
+
+export function contrastRatio(a, b) {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+const MIN_INK_CONTRAST = 4.5;
+
+export function inkWorksOn(hex, tpl) {
+  return contrastRatio(hex, tpl.paperHex) >= MIN_INK_CONTRAST;
+}
+
+/** The ink actually used on the page: the chosen ink, or a readable fallback if it is too faint on this paper. */
+export function resolveInk(letter, tpl) {
+  const want = letter.ink || '#2c1d18';
+  if (inkWorksOn(want, tpl)) return want;
+  return tpl.darkPaper ? '#f4ead6' : '#1f1612';
+}
+
+function hexToRgba(hex, a) {
+  const n = parseInt(String(hex).replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/* ---------- Shared art inputs ---------- */
+
