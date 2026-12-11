@@ -457,3 +457,67 @@ function scrapMarkup(s, C) {
 
 /* ---------- Mat ---------- */
 
+function matMarkup(m, C) {
+  let o = `<rect width="${ART_W}" height="${ART_H}" fill="${m.c}"/>`;
+  if (m.c2) {
+    C.defs.push(`<linearGradient id="${C.u}-mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m.c}"/><stop offset="1" stop-color="${m.c2}"/></linearGradient>`);
+    o += `<rect width="${ART_W}" height="${ART_H}" fill="url(#${C.u}-mg)"/>`;
+  }
+  const pc = m.pc || '#ffffff';
+  const pat = (id, w, h, inner, extra = '') => {
+    C.defs.push(`<pattern id="${C.u}-${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" ${extra}>${inner}</pattern>`);
+    return `<rect width="${ART_W}" height="${ART_H}" fill="url(#${C.u}-${id})"/>`;
+  };
+  switch (m.p) {
+    case 'hearts':
+      for (let i = 0; i < 30; i++) {
+        o += `<path d="${heartD(C.rand() * ART_W, C.rand() * ART_H, 0.6 + C.rand() * 0.5)}" fill="${pc}" opacity="${r1(0.55 + C.rand() * 0.4)}"/>`;
+      }
+      break;
+    case 'dots': o += pat('dt', 26, 26, `<circle cx="13" cy="13" r="1.6" fill="${pc}" opacity="0.45"/>`); break;
+    case 'stars':
+      for (let i = 0; i < 46; i++) {
+        o += `<path d="${sparkleD(r1(C.rand() * ART_W), r1(C.rand() * ART_H), r1(1.5 + C.rand() * 4.5))}" fill="${pc}" opacity="${r1(0.25 + C.rand() * 0.6)}"/>`;
+      }
+      break;
+    case 'gingham': o += pat('gm', 22, 22, `<rect width="11" height="22" fill="${pc}" opacity="0.4"/><rect width="22" height="11" fill="${pc}" opacity="0.4"/>`); break;
+    case 'tartan': o += pat('tt', 46, 46, `<rect width="16" height="46" fill="${pc}" opacity="0.45"/><rect width="46" height="16" fill="${pc}" opacity="0.45"/><rect x="28" width="3" height="46" fill="#efe2c8" opacity="0.35"/><rect y="28" width="46" height="3" fill="#efe2c8" opacity="0.35"/>`); break;
+    case 'linen': o += pat('ln', 5, 5, `<path d="M0 0.5H5M0.5 0V5" stroke="${pc}" stroke-width="1" opacity="0.18"/>`); break;
+    case 'news': o += pat('nw', 16, 16, `<path d="M16 0H0V16" fill="none" stroke="${pc}" stroke-width="0.8" opacity="0.25"/>`); break;
+    case 'stripesDiag': o += pat('sd', 14, 14, `<rect width="2" height="14" fill="${pc}" opacity="0.28"/>`, 'patternTransform="rotate(45)"'); break;
+    case 'toile':
+      o += pat('to', 70, 70, `<g transform="translate(20 22) scale(0.22)" opacity="0.32">${fernArt(pc)}</g><circle cx="55" cy="55" r="2" fill="${pc}" opacity="0.3"/><path d="M45 12 q5 -6 10 0 t10 0" fill="none" stroke="${pc}" opacity="0.25"/>`);
+      break;
+    case 'scriptMat': {
+      for (let yy = 30; yy < ART_H + 30; yy += 34) {
+        o += `<text x="${r1(-C.rand() * 60)}" y="${yy}" font-family="'Caveat','Segoe Script',cursive" font-size="28" fill="${pc}" opacity="0.2">${Array(10).fill('with love &amp; gratitude').join('  ')}</text>`;
+      }
+      break;
+    }
+    default: break;
+  }
+  C.defs.push(`<radialGradient id="${C.u}-vg" cx="0.5" cy="0.45" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${m.vig ?? 0.32}"/></radialGradient>`);
+  o += `<rect width="${ART_W}" height="${ART_H}" fill="url(#${C.u}-vg)"/>`;
+  if (!C.thumb) o += `<rect width="${ART_W}" height="${ART_H}" filter="url(#${C.u}-gr)"/>`;
+  return o;
+}
+
+/* ---------- Paper ---------- */
+
+const TEXTURES = {
+  cotton: { bf: '0.045', oct: 4, ss: 2.4 },
+  fine: { bf: '0.09', oct: 3, ss: 1.3 },
+  crumpled: { bf: '0.012', oct: 4, ss: 6.5 },
+  linen: { bf: '0.11', oct: 2, ss: 1 },
+  smooth: { bf: '0.14', oct: 2, ss: 0.6 },
+};
+
+function texFilter(id, kind) {
+  const t = TEXTURES[kind] || TEXTURES.cotton;
+  return `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="${t.bf}" numOctaves="${t.oct}" seed="4" result="n"/>
+    <feDiffuseLighting in="n" surfaceScale="${t.ss}" lighting-color="#ffffff" diffuseConstant="1" result="l"><feDistantLight azimuth="225" elevation="58"/></feDiffuseLighting>
+    <feComposite in="l" in2="SourceGraphic" operator="arithmetic" k1="1.16" k2="0" k3="0" k4="0"/>
+  </filter>`;
+}
+
