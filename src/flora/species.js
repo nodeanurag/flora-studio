@@ -116,3 +116,44 @@ function emitRose(fr, L, P, rng, em) {
   });
 }
 
+function emitIris(fr, L, P, rng, em) {
+  const { rnd } = rng;
+  const base = rnd(0, TAU);
+  const stdBase = mix3(P.primary, P.rim, 0.42);
+  const fallMid = mix3(P.primary, P.rim, 0.32);
+  const deepSpot = shiftColor(P.primary, 0.45);
+  const stdStyle = {
+    hairBase: mix3(stdBase, P.rim, 0.5), hairTip: P.rim, hairScale: 0.75,
+    color: (u, _v, av) => {
+      const c = mix3(stdBase, P.rim, smooth(0.15, 0.85, u) * 0.75);
+      return mix3(c, P.rim, smooth(0.75, 1, av) * 0.5);
+    },
+  };
+  const fallStyle = {
+    spots: { n: 48, col: deepSpot, amt: 0.85 },
+    hairBase: mix3(P.primary, P.rim, 0.45), hairTip: P.rim, hairScale: 0.9,
+    color: (u, _v, av, front) => {
+      let c = mix3(P.primary, fallMid, smooth(0.25, 0.9, av));
+      c = mix3(c, P.rim, smooth(0.84, 1, av) * 0.55);
+      if (front) {
+        const beard = (1 - smooth(0.12, 0.52, u)) * (1 - smooth(0.06, 0.28, av));
+        c = mix3(c, P.accent, beard);
+      }
+      return c;
+    },
+  };
+  for (let i = 0; i < 3; i++) {
+    em.petal({
+      L: L * 0.82, W: L * 0.28, az: base + i * TAU / 3 + TAU / 6, p1: 0.65, p2: 0.52, keel: 0.04,
+      phi0: 0.16, a1: 0.26, a2: -0.22, tw: rnd(-0.3, 0.3), bend: 0, k: -0.34, ruf: 0.28, fr: 20, ph: rnd(0, TAU),
+    }, stdStyle, 2200, 140);
+
+    const fallOpts = {
+      L: L * 0.94, W: L * 0.31, az: base + i * TAU / 3, p1: 0.64, p2: 0.55, keel: 0.07,
+      phi0: 0.84, a1: 1.15, a2: 1.55, tw: rnd(-0.2, 0.2), bend: 0, k: 0.26, ruf: 0.34, fr: 22, ph: rnd(0, TAU),
+    };
+    em.petal(fallOpts, fallStyle, 2800, 190);
+    em.center('irisBeard', fallOpts);
+  }
+}
+
