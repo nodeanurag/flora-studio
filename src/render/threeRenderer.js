@@ -493,5 +493,73 @@ export class ThreeBouquetRenderer {
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(this.outputPass);
 
+    // Offscreen targets for Pixel Art and Sky ASCII sampling
+    this.pixelTarget = new THREE.WebGLRenderTarget(160, 120, {
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      format: THREE.RGBAFormat,
+    });
+    this.pixelScene = new THREE.Scene();
+    this.pixelCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.pixelMat = new THREE.ShaderMaterial({
+      vertexShader: PIXEL_VS,
+      fragmentShader: PIXEL_FS,
+      uniforms: {
+        tDiffuse: { value: this.pixelTarget.texture },
+        uTexSize: { value: new THREE.Vector2(160, 120) },
+        uDither: { value: 1.0 },
+        uPalMode: { value: 0 },
+      },
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.pixelScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.pixelMat));
+
+    this.asciiTarget = new THREE.WebGLRenderTarget(120, 60, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+    });
+    this.asciiBuffer = new Uint8Array(120 * 60 * 4);
+
+    this.printTarget = new THREE.WebGLRenderTarget(160, 120, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+    });
+    this.printScene = new THREE.Scene();
+    this.printMat = new THREE.ShaderMaterial({
+      vertexShader: PIXEL_VS,
+      fragmentShader: PRINT_FS,
+      uniforms: {
+        tDiffuse: { value: this.printTarget.texture },
+        uRes: { value: new THREE.Vector2(800, 600) },
+        uPrintMode: { value: 0 },
+        uInkWeight: { value: 0.45 },
+        uGrain: { value: 0.65 },
+        uInkA: { value: new THREE.Color('#eb4d3d') },
+        uInkB: { value: new THREE.Color('#1e3fa8') },
+        uPaperCol: { value: new THREE.Color('#f5f0e6') },
+      },
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.printScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.printMat));
+
+    this._lastMeshKey = '';
+    this._cachedSmooth = null;
+    this._cachedCoarse = null;
+    this._activeObjects = [];
+    this.triCount = 0;
+    this.resize();
   }
+
+  _clearGroup() {
+    for (const obj of this._activeObjects) {
+      this.group.remove(obj);
+      if (obj.geometry) obj.geometry.dispose();
+    }
+    this._activeObjects = [];
+  }
+
 }
