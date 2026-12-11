@@ -322,4 +322,45 @@ export function buildRibbon(waist, ribbonId, ribbonHex, coverScale, rng, outPts,
     put(outPts, kx, ky, kz, Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
   }
 
+  // 3. Left & Right Puffy Teardrop Bow Loops
+  const loopLen = (isTwine ? 0.14 : 0.24) * sc;
+  const loopWid = (isTwine ? 0.015 : 0.056) * sc;
+  const loopPts = isTwine ? 420 : (isOrganza ? 780 : 920);
+  const p = [0, 0, 0];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < loopPts; i++) {
+      const u = rand(), v = rnd(-1, 1);
+      const n = evalBowLoopFrame(side, u, v, waist, rWaist, sc, loopLen, loopWid, p);
+      const rim = smooth(0.65, 1.0, Math.abs(v));
+      const c = mix3(baseCol, lightCol, isOrganza ? 0.45 + 0.45 * rim : 0.25 + 0.5 * Math.sin(Math.PI * u));
+      const sh = (0.45 + 0.65 * lightAt(n[0], n[1], n[2])) * rnd(0.86, 1.14);
+      put(outPts, p[0], p[1], p[2], Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+      if (i % 26 === 0 && (isOrganza || Math.abs(v) > 0.72)) {
+        const seed = rand();
+        put(outHair, p[0], p[1], p[2], lightCol[0], lightCol[1], lightCol[2], side * 0.025, 0.012, 0.02, seed, 0);
+        put(outHair, p[0], p[1], p[2], 1, 1, 1, side * 0.025, 0.012, 0.02, seed, 1);
+      }
+    }
+
+    // 4. Draped Swallowtail Ribbon Tails (V-notched tips)
+    const tailPts = isTwine ? 320 : 620;
+    for (let i = 0; i < tailPts; i++) {
+      const v = rnd(-1, 1);
+      const maxT = isTwine ? 1.0 : 1.0 - 0.14 * (1 - Math.abs(v));
+      const t = rand() * maxT;
+      const hw = (isTwine ? 0.010 : 0.028 * (1 + 0.42 * t)) * sc;
+      const cx = waist[0] + side * (0.045 * sc + 0.22 * sc * Math.pow(t, 0.85)) + 0.015 * Math.sin(t * 7);
+      const cy = waist[1] - 0.03 - (isTwine ? 0.44 : 0.64) * sc * t + 0.02 * Math.sin(t * 6);
+      const cz = waist[2] + rWaist + 0.025 + 0.13 * sc * Math.pow(t, 0.75) + 0.018 * Math.sin(t * 5);
+      const c = mix3(baseCol, lightCol, Math.abs(v) * 0.6 + t * 0.3);
+      const sh = rnd(0.86, 1.15);
+      put(outPts, cx + v * hw, cy, cz, Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+      if (i % 24 === 0) {
+        const seed = rand();
+        put(outHair, cx + v * hw, cy, cz, baseCol[0], baseCol[1], baseCol[2], side * 0.02, -0.03, 0.02, seed, 0);
+        put(outHair, cx + v * hw, cy, cz, lightCol[0], lightCol[1], lightCol[2], side * 0.02, -0.03, 0.02, seed, 1);
+      }
+    }
+  }
 }
+
