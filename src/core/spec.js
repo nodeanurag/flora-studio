@@ -758,3 +758,29 @@ export async function encodeGiftHashAsync(spec) {
   return '#g0=' + toBase64Url(rawBytes) + tail;
 }
 
+function attachLinkPhoto(spec, raw, photoPart) {
+  if (!photoPart || !spec?.letter || !raw?.lt?.ph) return spec;
+  spec.letter.photo = photoFromLinkParts(raw.lt.ph, photoPart);
+  return spec;
+}
+
+/** Every link that carries a bouquet opens as a view-only gift, including legacy '#b=' edit links. */
+export async function decodeHashStateAsync(hash) {
+  if (!hash) return null;
+  try {
+    const m = /^#(g|g0|b)=([A-Za-z0-9_-]+)(?:~([A-Za-z0-9_-]+))?/.exec(hash);
+    if (!m) return null;
+    const [, kind, body, photoPart] = m;
+    let raw;
+    if (kind === 'g') {
+      if (typeof DecompressionStream !== 'function') return null;
+      const stream = new Blob([fromBase64Url(body)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      raw = JSON.parse(await new Response(stream).text());
+    } else {
+      raw = JSON.parse(new TextDecoder().decode(fromBase64Url(body)));
+    }
+    const spec = attachLinkPhoto(hydrateCompactSpec(raw), raw, photoPart);
+    return { spec, viewOnly: true };
+  } catch {}
+  return null;
+}
