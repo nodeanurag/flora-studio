@@ -1752,6 +1752,43 @@ body.mode-gift .mini-envelope {
   gap: 4px;
 }
 
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bmc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px 6px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 221, 0, 0.28);
+  background: rgba(255, 221, 0, 0.06);
+  color: rgba(244, 241, 234, 0.88);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 140ms ease-out, background 140ms ease-out, border-color 140ms ease-out, transform 140ms ease-out;
+}
+
+.bmc-link:hover,
+.bmc-link:focus-visible {
+  color: #fff;
+  background: rgba(255, 221, 0, 0.14);
+  border-color: rgba(255, 221, 0, 0.6);
+  transform: translateY(-1px);
+}
+
+.bmc-logo {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
 .landing-links a {
   padding: 7px 12px;
   border-radius: 999px;
@@ -2739,6 +2776,13 @@ body.mode-gift .mini-envelope {
   gap: 8px;
 }
 
+.footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .footer-brand .brand-mark {
   width: 16px;
   height: 16px;
@@ -2857,6 +2901,18 @@ body.mode-gift .mini-envelope {
 
   .landing-nav {
     height: 56px;
+  }
+
+  .nav-actions {
+    gap: 8px;
+  }
+
+  .bmc-link--nav {
+    padding: 7px;
+  }
+
+  .bmc-link--nav span {
+    display: none;
   }
 
   .landing-hero {

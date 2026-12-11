@@ -4,6 +4,10 @@ import { formatVisitCount, visitCount } from '../core/visits.js';
 
 const X_LOGO_SVG = `<svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`;
 
+const BMC_URL = 'https://buymeacoffee.com/anurag.dev';
+
+const BMC_LOGO_SVG = `<svg class="bmc-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.2 2.8h11.6c.5 0 .9.3 1 .8l.4 1.6H4.8l.4-1.6c.1-.5.5-.8 1-.8z"/><rect x="3.6" y="5.2" width="16.8" height="2.6" rx="1.1" fill="currentColor"/><path d="M6.4 11.2h11.2l-.7 5.2H7.1z" fill="#ffdd00"/><path d="M5.6 9.2h12.8l-1.5 10.4a1.8 1.8 0 0 1-1.8 1.6H8.9a1.8 1.8 0 0 1-1.8-1.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+
 export const BRAND_MARK_SVG = `<svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 22V11"/><path d="M12 15c-3.2 0-5-1.8-5.4-4.6 3 .1 4.9 1.7 5.4 4.6z"/><path d="M12 13c3.2 0 5-1.8 5.4-4.6-3 .1-4.9 1.7-5.4 4.6z"/></g><g fill="currentColor"><circle cx="12" cy="6" r="2.2"/><circle cx="9.2" cy="4.4" r="1.6" opacity=".7"/><circle cx="14.8" cy="4.4" r="1.6" opacity=".7"/></g></svg>`;
 
 const STEP_ICONS = {
@@ -54,7 +58,10 @@ export function mountLandingPage({ rootEl, spec, onSelectPreset, onEnterStudio, 
           <a href="#landing-mediums">Styles</a>
           <a href="#landing-letters">Letters</a>
         </nav>
-        <button type="button" class="landing-btn landing-btn--sm" data-enter-tab="bouquet">Open the studio</button>
+        <div class="nav-actions">
+          <a class="bmc-link bmc-link--nav" href="${BMC_URL}" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee (opens in a new tab)" title="buymeacoffee.com/anurag.dev">${BMC_LOGO_SVG}<span>Buy me a coffee</span></a>
+          <button type="button" class="landing-btn landing-btn--sm" data-enter-tab="bouquet">Open the studio</button>
+        </div>
       </div>
     </header>
 
@@ -215,7 +222,10 @@ export function mountLandingPage({ rootEl, spec, onSelectPreset, onEnterStudio, 
         </div>
         <div class="footer-meta-bar">
           <span class="footer-brand">${BRAND_MARK_SVG}Flora Studio &middot; runs entirely in your browser</span>
-          <a class="dock-credit-link" href="https://x.com/anuragdotdev" target="_blank" rel="noopener noreferrer" aria-label="X profile @anuragdotdev" title="x.com/anuragdotdev">${X_LOGO_SVG}<span>@anuragdotdev</span></a>
+          <div class="footer-links">
+            <a class="bmc-link" href="${BMC_URL}" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee (opens in a new tab)" title="buymeacoffee.com/anurag.dev">${BMC_LOGO_SVG}<span>Buy me a coffee</span></a>
+            <a class="dock-credit-link" href="https://x.com/anuragdotdev" target="_blank" rel="noopener noreferrer" aria-label="X profile @anuragdotdev" title="x.com/anuragdotdev">${X_LOGO_SVG}<span>@anuragdotdev</span></a>
+          </div>
         </div>
       </div>
     </footer>
