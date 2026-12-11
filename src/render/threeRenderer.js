@@ -167,3 +167,76 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
+const PRINT_FS = `
+precision highp float;
+uniform sampler2D tDiffuse;
+uniform vec2 uRes;
+uniform int uPrintMode; // 0: pressed, 1: cyanotype, 2: riso, 3: plate
+uniform float uInkWeight;
+uniform float uGrain;
+uniform vec3 uInkA;
+uniform vec3 uInkB;
+uniform vec3 uPaperCol;
+varying vec2 vUv;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float noise2(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+    mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+float edgeDetect(vec2 uv, vec2 px) {
+  vec4 n = texture2D(tDiffuse, uv + vec2(0.0, px.y));
+  vec4 s = texture2D(tDiffuse, uv - vec2(0.0, px.y));
+  vec4 e = texture2D(tDiffuse, uv + vec2(px.x, 0.0));
+  vec4 w = texture2D(tDiffuse, uv - vec2(px.x, 0.0));
+  vec3 dc = abs(n.rgb - s.rgb) + abs(e.rgb - w.rgb);
+  float da = abs(n.a - s.a) + abs(e.a - w.a);
+  return clamp(luma(dc) * 1.85 + da * 1.15, 0.0, 1.0);
+}
+
+void main() {
+  vec2 px = 1.0 / max(uRes, vec2(1.0));
+  vec2 coord = vUv * uRes;
+  float fineNoise = hash12(floor(coord));
+  float fiber = noise2(coord * 0.065) * 0.65 + noise2(coord * 0.22) * 0.35;
+  float edge = edgeDetect(vUv, px * 1.2);
+  vec4 c = texture2D(tDiffuse, vUv);
+  vec3 srgb = pow(max(c.rgb, vec3(0.0)), vec3(1.0 / 2.2));
+  float a = clamp(c.a, 0.0, 1.0);
+
+  if (uPrintMode == 0) {
+    // 0: Pressed Folio (Herbarium translucency, dried rims, 1.5px contact shadow & cotton paper)
+    vec3 paper = vec3(0.953, 0.932, 0.882) - (fiber - 0.5) * 0.038 * uGrain - (fineNoise - 0.5) * 0.015 * uGrain;
+    float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+    if (edgeDist < 0.018) paper *= 0.955 + 0.03 * sin(coord.x * 0.15 + coord.y * 0.15);
+    float frameLine = smoothstep(0.002, 0.0, abs(edgeDist - 0.032));
+    paper = mix(paper, vec3(0.76, 0.72, 0.65), frameLine * 0.45);
+
+    float shA = texture2D(tDiffuse, vUv + vec2(-2.2, 2.6) * px).a;
+    paper *= 1.0 - 0.13 * shA * (1.0 - a);
+
+    // Translucent pressed dye & dried ochre petal border
+    float pressLum = luma(srgb);
+    vec3 pressedCol = mix(srgb * 0.86 + vec3(0.08, 0.05, 0.02), vec3(0.78, 0.72, 0.62), 0.14);
+    pressedCol = mix(pressedCol, vec3(0.46, 0.32, 0.20), smoothstep(0.16, 0.65, edge) * (0.45 + 0.4 * uInkWeight));
+    pressedCol -= vec3(0.03 * (1.0 - pressLum)) * (1.0 - fiber);
+    vec3 outCol = mix(paper, pressedCol, a * (0.84 + 0.10 * (1.0 - pressLum)));
+    gl_FragColor = vec4(outCol, 1.0);
+    return;
+  }
+}
+`;
