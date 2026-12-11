@@ -382,3 +382,49 @@ function addFernMesh(acc, p0, ctrl, p2, coarse, rng) {
   }
 }
 
+function addRibbonMesh(opaqueAcc, frostAcc, waist, ribbonId, ribbonHex, coverScale, coarse) {
+  if (ribbonId === 'none') return;
+  const isOrganza = ribbonId === 'organza';
+  const isTwine = ribbonId === 'twine';
+  const target = isOrganza ? frostAcc : opaqueAcc;
+  const baseCol = hexToRgb(ribbonHex || '#eab09a');
+  const lightCol = mix3(baseCol, [1, 0.98, 0.99], isOrganza ? 0.65 : 0.48);
+  const darkCol = shiftColor(baseCol, isTwine ? 0.68 : 0.78);
+  const sc = Math.max(0.64, coverScale);
+  const rWaist = 0.148 * Math.max(0.62, coverScale) + 0.016;
+  const hHalf = isTwine ? 0.055 : 0.068;
+
+  // 1. Gathered waist collar
+  const segR = coarse ? 16 : 28, base = target.pos.length / 3;
+  for (let i = 0; i <= 2; i++) {
+    const s = i / 2;
+    const y = waist[1] + (s * 2 - 1) * hHalf;
+    for (let j = 0; j <= segR; j++) {
+      const az = (j / segR) * TAU;
+      const ca = Math.cos(az), sa = Math.sin(az);
+      const r = rWaist + 0.008 * Math.sin(az * 2);
+      const c = i === 1 ? lightCol : mix3(darkCol, baseCol, 0.5);
+      pushVert(target, waist[0] + ca * r, y, waist[2] + sa * r, ca, 0, sa, c[0], c[1], c[2]);
+    }
+  }
+  const stride = segR + 1;
+  for (let i = 0; i < 2; i++) {
+    for (let j = 0; j < segR; j++) {
+      const a = base + i * stride + j, b = base + (i + 1) * stride + j, c = a + 1, d = b + 1;
+      target.idx.push(a, b, c, b, d, c);
+      if (i === 0 && j % 2 === 0) {
+        const ia = a * 3, ic = c * 3;
+        pushWireSeg(target, [target.pos[ia], target.pos[ia + 1], target.pos[ia + 2]], [target.pos[ic], target.pos[ic + 1], target.pos[ic + 2]], baseCol, lightCol);
+      }
+    }
+  }
+
+  // 2. Central Knot Cushion
+  const knotPos = [waist[0], waist[1], waist[2] + rWaist + 0.022];
+  addEllipsoidMesh(
+    target, knotPos, [1, 0, 0], [0, 1, 0], [0, 0, 1],
+    (isTwine ? 0.032 : 0.050) * sc, (isTwine ? 0.028 : 0.044) * sc, (isTwine ? 0.022 : 0.036) * sc,
+    mix3(baseCol, lightCol, 0.4), coarse ? 4 : 6, coarse ? 6 : 10
+  );
+
+}
