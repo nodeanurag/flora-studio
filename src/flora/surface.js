@@ -402,3 +402,65 @@ export function addLavender(fr, L, rng, outPts, outHair, outSamples) {
   }
 }
 
+export function addFern(p0, ctrl, p2, rng, outPts, outHair, outSamples) {
+  const { rand, rnd } = rng;
+  for (let i = 0; i < 380; i++) {
+    const t = rand(), m = 1 - t, th = rnd(0, TAU), r = 0.008;
+    const cx = m * m * p0[0] + 2 * m * t * ctrl[0] + t * t * p2[0];
+    const cy = m * m * p0[1] + 2 * m * t * ctrl[1] + t * t * p2[1];
+    const cz = m * m * p0[2] + 2 * m * t * ctrl[2] + t * t * p2[2];
+    const sh = rnd(0.80, 1.15);
+    put(outPts, cx + Math.cos(th) * r, cy, cz + Math.sin(th) * r, 0.16 * sh, 0.34 * sh, 0.12 * sh, 0, 0, 0, rand(), 0);
+  }
+  const pinnae = 11;
+  for (let k = 1; k <= pinnae; k++) {
+    const t = 0.18 + 0.78 * (k / pinnae), m = 1 - t;
+    const pos = [0, 1, 2].map(q => m * m * p0[q] + 2 * m * t * ctrl[q] + t * t * p2[q]);
+    const tan = norm([0, 1, 2].map(q => 2 * m * (ctrl[q] - p0[q]) + 2 * t * (p2[q] - ctrl[q])));
+    let side = cross(tan, [0, 1, 0]);
+    if (Math.hypot(side[0], side[1], side[2]) < 1e-3) side = [1, 0, 0];
+    side = norm(side);
+    const pLen = 0.20 * Math.sin(Math.PI * Math.pow(k / (pinnae + 1), 0.72));
+    for (const sgn of [-1, 1]) {
+      const dir = norm([side[0] * sgn * 0.92 + tan[0] * 0.38, side[1] * sgn + tan[1] * 0.35 + 0.12, side[2] * sgn * 0.92 + tan[2] * 0.38]);
+      const X = norm(tan), Z = dir, Y = cross(Z, X);
+      const fr = { X, Y, Z, center: pos, pt: l => [pos[0] + X[0] * l[0] + Y[0] * l[1] + Z[0] * l[2], pos[1] + X[1] * l[0] + Y[1] * l[1] + Z[1] * l[2], pos[2] + X[2] * l[0] + Y[2] * l[1] + Z[2] * l[2]] };
+      addPetal(fr, {
+        L: pLen, W: pLen * 0.24, az: 0, p1: 0.45, p2: 0.50, keel: 0.02,
+        phi0: 1.25, a1: 0.18, a2: 0.08, tw: 0, bend: 0, k: 0.12, ruf: 0.02, fr: 6, ph: k,
+      }, {
+        sampleStep: 26, hairBase: [0.34, 0.56, 0.22], hairTip: [0.58, 0.76, 0.38], hairScale: 0.35,
+        color: u => mix3([0.15, 0.36, 0.14], [0.42, 0.64, 0.28], u * 0.8),
+      }, 110, 6, rng, outPts, outHair, outSamples);
+    }
+  }
+}
+
+export function buildConnections(samples, maxLines, rng) {
+  const out = [];
+  if (samples.length < 2) return out;
+  const { rand, rnd } = rng;
+  const bh = 0.024, minD = 0.30, maxD = 1.40;
+  const bins = new Map();
+  for (let i = 0; i < samples.length; i++) {
+    const k = Math.floor(samples[i][1] / bh);
+    let arr = bins.get(k);
+    if (!arr) { arr = []; bins.set(k, arr); }
+    arr.push(i);
+  }
+  let made = 0, guard = 0;
+  while (made < maxLines && guard++ < maxLines * 35) {
+    const a = samples[rand() * samples.length | 0];
+    const row = bins.get(Math.floor(a[1] / bh) + (rand() * 3 | 0) - 1);
+    if (!row) continue;
+    const b = samples[row[rand() * row.length | 0]];
+    const d = Math.hypot(a[0] - b[0], a[2] - b[2]);
+    if (d < minD || d > maxD) continue;
+    const pull = rnd(0.70, 0.88), g = rnd(0.30, 0.86);
+    const cr = g, cg = g * 0.94, cb = g * 0.95;
+    put(out, a[0] * pull, a[1], a[2] * pull, cr, cg, cb, 0, 0, 0, rand(), 0);
+    put(out, b[0] * pull, b[1], b[2] * pull, cr, cg, cb, 0, 0, 0, rand(), 0);
+    made++;
+  }
+  return out;
+}
