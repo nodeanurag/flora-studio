@@ -521,3 +521,116 @@ function texFilter(id, kind) {
   </filter>`;
 }
 
+function paperMarkup(p, C) {
+  const { x, y, w, h } = p;
+  const clipId = `${C.u}-pc`;
+  let o = '';
+  if (p.edge === 'none') {
+    C.defs.push(`<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>`);
+    o += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${p.c}"/>`;
+  } else {
+    const shp = shapeEls(p.edge, x, y, w, h, C.rand);
+    C.defs.push(`<clipPath id="${clipId}">${shp('')}</clipPath>`);
+    if (p.edge === 'feather') {
+      const halo = shapeEls('torn', x - 10, y - 10, w + 20, h + 20, C.rand);
+      o += `<g filter="url(#${C.u}-bl)" opacity="0.75">${halo(`fill="${p.halo || '#d8a8a8'}"`)}</g>`;
+      o += shp(`fill="${p.c}"`);
+    } else if (p.edge === 'torn') {
+      const core = shapeEls('torn', x - 4, y - 4, w + 8, h + 8, C.rand);
+      o += `<g filter="url(#${C.u}-sh)">${core('fill="#fbf8f1"')}</g>`;
+      o += shp(`fill="${p.c}"`);
+    } else {
+      o += `<g filter="url(#${C.u}-sh)">${shp(`fill="${p.c}"`)}</g>`;
+    }
+  }
+  let inner = '';
+  if (!C.thumb) {
+    C.defs.push(texFilter(`${C.u}-tx`, p.tex));
+    inner += `<rect x="${x - 12}" y="${y - 12}" width="${w + 24}" height="${h + 24}" fill="${p.c}" filter="url(#${C.u}-tx)"/>`;
+  }
+  if (p.tex === 'linen') {
+    C.defs.push(`<pattern id="${C.u}-lw" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0.5H4M0.5 0V4" stroke="#3b2a1a" stroke-width="1" opacity="0.13"/><path d="M0 2.5H4" stroke="#ffffff" stroke-width="0.8" opacity="0.18"/></pattern>`);
+    inner += `<rect x="${x - 12}" y="${y - 12}" width="${w + 24}" height="${h + 24}" fill="url(#${C.u}-lw)"/>`;
+  }
+  if (p.grid) {
+    C.defs.push(`<pattern id="${C.u}-pg" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8a7a62" stroke-width="0.8" opacity="0.28"/></pattern>`);
+    inner += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${C.u}-pg)"/>`;
+  }
+  if (p.burn) {
+    C.defs.push(`<radialGradient id="${C.u}-bn" cx="0.5" cy="0.5" r="0.72"><stop offset="0.6" stop-color="#7a4e24" stop-opacity="0"/><stop offset="1" stop-color="#7a4e24" stop-opacity="0.42"/></radialGradient>`);
+    inner += `<rect x="${x - 12}" y="${y - 12}" width="${w + 24}" height="${h + 24}" fill="url(#${C.u}-bn)"/>`;
+  }
+  if (!C.thumb) inner += `<rect x="${x - 12}" y="${y - 12}" width="${w + 24}" height="${h + 24}" filter="url(#${C.u}-gr)" opacity="0.8"/>`;
+  o += `<g clip-path="url(#${clipId})">${inner}</g>`;
+
+  const bc = p.bc || '#6b4a35';
+  if (p.border === 'inner') o += `<rect x="${x + 16}" y="${y + 16}" width="${w - 32}" height="${h - 32}" fill="none" stroke="${bc}" stroke-width="1.2" opacity="0.42"/>`;
+  if (p.border === 'double') {
+    o += `<rect x="${x + 14}" y="${y + 14}" width="${w - 28}" height="${h - 28}" fill="none" stroke="${bc}" stroke-width="1.4" opacity="0.5"/>`;
+    o += `<rect x="${x + 20}" y="${y + 20}" width="${w - 40}" height="${h - 40}" fill="none" stroke="${bc}" stroke-width="0.8" opacity="0.38"/>`;
+  }
+  if (p.border === 'gold') {
+    o += `<rect x="${x + 18}" y="${y + 18}" width="${w - 36}" height="${h - 36}" fill="none" stroke="${bc}" stroke-width="1.2" opacity="0.7"/>`;
+    [[x + 18, y + 18], [x + w - 18, y + 18], [x + 18, y + h - 18], [x + w - 18, y + h - 18]].forEach(([cx, cy]) => {
+      o += `<path d="${sparkleD(cx, cy, 7)}" fill="${bc}" opacity="0.85"/>`;
+    });
+  }
+  if (p.border === 'airmail') {
+    const rect = `x="${x + 9}" y="${y + 9}" width="${w - 18}" height="${h - 18}" fill="none" stroke-width="7"`;
+    o += `<rect ${rect} stroke="#c2313c" stroke-dasharray="22 22" opacity="0.9"/><rect ${rect} stroke="#264b8c" stroke-dasharray="22 22" stroke-dashoffset="22" opacity="0.9"/>`;
+  }
+  return o;
+}
+
+function postmarkMarkup(cx, cy, city, date, col) {
+  const label = escXml(String(city || 'HAND-DELIVERED').toUpperCase().slice(0, 18));
+  const fs = label.length > 13 ? 6.8 : 8.4;
+  let waves = '';
+  for (let i = 0; i < 3; i++) waves += wavyRow(cx + 38, cy - 9 + i * 9, 34, 2.6, 8);
+  return `<g opacity="0.6" transform="rotate(-12 ${cx} ${cy})">
+    <circle cx="${cx}" cy="${cy}" r="34" fill="none" stroke="${col}" stroke-width="1.6"/>
+    <circle cx="${cx}" cy="${cy}" r="27" fill="none" stroke="${col}" stroke-width="0.9"/>
+    <text x="${cx}" y="${cy - 3}" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="${fs}" letter-spacing="1" fill="${col}">${label}</text>
+    <text x="${cx}" y="${cy + 10}" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="7.4" letter-spacing="0.8" fill="${col}">${escXml(date)}</text>
+    <path d="${waves}" fill="none" stroke="${col}" stroke-width="1.3"/>
+  </g>`;
+}
+
+const DEFAULT_PAD = { t: 72, r: 46, b: 72, l: 48 };
+
+export function writeRectFor(tpl) {
+  if (tpl.write) return tpl.write;
+  const p = tpl.paper;
+  const pad = { ...DEFAULT_PAD, ...(tpl.pad || {}) };
+  return { x: p.x + pad.l, y: p.y + pad.t, w: p.w - pad.l - pad.r, h: p.h - pad.t - pad.b };
+}
+
+/**
+ * Full stationery artwork (mat, under-layers, textured paper, stickers, postmark) as one SVG.
+ * The same markup is inlined in the DOM composer and rasterised for the poster export.
+ */
+export function buildStationerySvg(tpl, { thumb = false, seal, postmark = null, pxW, pxH, className = '' } = {}) {
+  const C = { u: `st${++uidSeq}`, n: 0, rand: createRng(hashString(tpl.id)).rand, defs: [], thumb };
+  C.defs.push(
+    `<filter id="${C.u}-sh" x="-15%" y="-15%" width="130%" height="135%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dy="7" result="o"/><feComponentTransfer in="o"><feFuncA type="linear" slope="0.38"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
+    `<filter id="${C.u}-stk" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="3.2" result="d"/><feFlood flood-color="#fffdf7"/><feComposite in2="d" operator="in" result="o"/><feGaussianBlur in="d" stdDeviation="3" result="b"/><feOffset in="b" dx="1" dy="4" result="bo"/><feFlood flood-color="#1a0d08" flood-opacity="0.34"/><feComposite in2="bo" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
+    `<filter id="${C.u}-drop" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.4"/><feOffset dx="1" dy="3" result="o"/><feComponentTransfer in="o"><feFuncA type="linear" slope="0.4"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
+    `<filter id="${C.u}-bl" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.4"/></filter>`,
+    `<filter id="${C.u}-gr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 0.18  0 0 0 0 0.12  0 0 0 0 0.08  0.3 0 0 0 -0.09"/></filter>`,
+  );
+  const ctx = { seal: seal || { id: 'heart', color: tpl.accentHex || '#8c1722', monogram: 'A & S' } };
+  const parts = [
+    matMarkup(tpl.mat, C),
+    ...(tpl.under || []).map(s => scrapMarkup(s, C)),
+    paperMarkup(tpl.paper, C),
+    ...(tpl.over || []).map(s => scrapMarkup(s, C)),
+    ...(tpl.stickers || []).map(st => stickerMarkup(st, C, ctx)),
+  ];
+  if (postmark && !thumb) {
+    const wr = writeRectFor(tpl);
+    const pm = tpl.pm || { x: wr.x + wr.w - 40, y: wr.y + 32 };
+    parts.push(postmarkMarkup(pm.x, pm.y, postmark.city, postmark.date, tpl.darkPaper ? '#efe3c8' : '#7a2b2b'));
+  }
+  const size = pxW ? ` width="${pxW}" height="${pxH}"` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ART_W} ${ART_H}"${size} preserveAspectRatio="xMidYMid slice"${className ? ` class="${className}"` : ''} aria-hidden="true" focusable="false"><defs>${C.defs.join('')}</defs>${parts.join('')}</svg>`;
+}
