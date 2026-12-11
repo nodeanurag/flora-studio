@@ -950,5 +950,142 @@ export function mountStudio({
     root.append(sSend);
   }
 
-  return {};
+  function renderTabBody() {
+    bodyEl.innerHTML = '';
+    if (activeTab === 'bouquet') renderBouquetTab(bodyEl);
+    else if (activeTab === 'flowers') renderFlowersTab(bodyEl);
+    else if (activeTab === 'cover') renderCoverTab(bodyEl);
+    else if (activeTab === 'letter') renderLetterTab(bodyEl);
+    else renderStyleTab(bodyEl);
+  }
+
+  // Wire header, tabs & transport controls
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+      renderTabBody();
+    });
+  });
+
+  document.getElementById('btnShuffle').addEventListener('click', () => {
+    const layouts = Object.keys(LAYOUTS);
+    const themes = Object.keys(COLOR_THEMES);
+    const covers = Object.keys(COVERS);
+    const ribbons = Object.keys(RIBBONS);
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    spec.preset = 'custom';
+    applyLayoutToSpec(spec, pick(layouts));
+    applyThemeToSpec(spec, pick(themes));
+    spec.cover = pick(covers);
+    spec.ribbon = pick(ribbons);
+    selectedSlot = 'all';
+    update();
+    onToast('Shuffled bouquet');
+  });
+
+  document.getElementById('btnCloseDock').addEventListener('click', () => {
+    dockOpen = false;
+    syncBodyFlags();
+  });
+
+  document.getElementById('btnDockPreview')?.addEventListener('click', () => onPreviewGift?.());
+  document.getElementById('btnDockShare')?.addEventListener('click', () => onCopyGiftLink?.());
+
+  btnDockToggle.addEventListener('click', () => {
+    dockOpen = !dockOpen;
+    syncBodyFlags();
+  });
+
+  btnCoverToggle.addEventListener('click', () => {
+    spec.preset = 'custom';
+    spec.cover = spec.cover === 'none' ? lastCover : 'none';
+    update();
+    onToast(spec.cover === 'none' ? 'Wrap off · full 360°' : `Wrap: ${COVERS[spec.cover].name}`);
+  });
+
+  btnTurn.addEventListener('click', () => {
+    const on = viewport.toggleAutoSpin();
+    syncTransport();
+    onToast(on ? 'Turntable ON' : 'Turntable OFF');
+  });
+
+  btnPause.addEventListener('click', () => {
+    const p = viewport.togglePaused();
+    syncTransport();
+    onToast(p ? 'Paused' : 'Resumed');
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    viewport.reset();
+    onToast('View reset');
+  });
+
+  document.getElementById('btnCopyPng').addEventListener('click', onCopyPng);
+
+  window.addEventListener('keydown', e => {
+    if (document.body.classList.contains('mode-landing')) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    const k = e.key.toLowerCase();
+    if (e.key === ' ') {
+      e.preventDefault();
+      const p = viewport.togglePaused();
+      syncTransport();
+      onToast(p ? 'Paused' : 'Resumed');
+    } else if (k === 'h') {
+      dockOpen = !dockOpen;
+      syncBodyFlags();
+    } else if (k === 'w') {
+      btnCoverToggle.click();
+    } else if (k === 'a') {
+      btnTurn.click();
+    } else if (k === 'r') {
+      viewport.reset();
+      onToast('View reset');
+    } else if (k === 's') {
+      const keys = Object.keys(STYLES);
+      const next = keys[(keys.indexOf(spec.style) + 1) % keys.length];
+      spec.style = next;
+      update();
+      onToast(`Style: ${STYLES[next].name}`);
+    } else if (k === 'c' && !e.ctrlKey && !e.metaKey) {
+      onCopyPng();
+    }
+  });
+
+  syncBodyFlags();
+  syncTransport();
+  renderTabBody();
+  window.addEventListener('resize', () => {
+    syncBodyFlags();
+    syncTransport();
+  });
+
+  return {
+    setPointCount(n, unit = 'pts') {
+      countEl.textContent = `${Math.round(n / 1000)}k ${unit}`;
+    },
+    refreshTransport() {
+      dockOpen = !document.body.classList.contains('dock-hidden') && document.body.classList.contains('dock-open');
+      syncBodyFlags();
+      syncTransport();
+    },
+    setTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tabName));
+      renderTabBody();
+    },
+    setDockOpen(open) {
+      dockOpen = open;
+      syncBodyFlags();
+      syncTransport();
+    },
+    syncLetterFields() {
+      const lt = spec.letter || {};
+      bodyEl.querySelectorAll('.lt-sync-input').forEach(inp => {
+        const f = inp.dataset.ltField;
+        if (f && document.activeElement !== inp) inp.value = lt[f] || '';
+      });
+    },
+  };
 }
