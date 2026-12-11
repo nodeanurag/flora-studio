@@ -489,3 +489,57 @@ function addRibbonMesh(opaqueAcc, frostAcc, waist, ribbonId, ribbonHex, coverSca
   }
 }
 
+function addCoverMesh(opaqueAcc, frostAcc, glassAcc, waist, coverId, wrapTintHex, wrapInnerHex, coverScale, envAt, coarse) {
+  const recipe = getCoverRecipe(coverId, wrapTintHex, wrapInnerHex, coverScale);
+  if (!recipe) return;
+
+  if (recipe.type === 'vessel') {
+    const isGlass = recipe.kind === 'glass-vase';
+    const target = isGlass ? glassAcc : opaqueAcc;
+    const segs = isGlass ? (coarse ? 18 : 36) : (coarse ? 20 : 40);
+    const rows = isGlass ? 10 : 14;
+    const base = target.pos.length / 3;
+    const pt = [0, 0, 0];
+
+    for (let i = 0; i <= rows; i++) {
+      const s = i / rows;
+      for (let j = 0; j <= segs; j++) {
+        const az = (j / segs) * TAU;
+        const c = evalVesselPoint(recipe, s, az, waist, pt);
+        const ca = Math.cos(az), sa = Math.sin(az);
+        pushVert(target, pt[0], pt[1], pt[2], ca, 0.12 * (s > 0.7 ? -1 : 0.2), sa, c[0], c[1], c[2]);
+      }
+    }
+    const stride = segs + 1;
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < segs; j++) {
+        const a = base + i * stride + j, b = base + (i + 1) * stride + j, c = a + 1, d = b + 1;
+        target.idx.push(a, b, c, b, d, c);
+        if (i === 0 || i === rows - 1 || (!isGlass && i === Math.round(rows * 0.72)) || (isGlass && i === Math.round(rows * 0.56)) || j % 4 === 0) {
+          const ia = a * 3, ib = b * 3, ic = c * 3;
+          const colA = isGlass ? [0.76, 0.90, 0.98] : recipe.baseCol;
+          const colB = isGlass ? [1, 1, 1] : recipe.rimCol;
+          pushWireSeg(target, [target.pos[ia], target.pos[ia + 1], target.pos[ia + 2]], [target.pos[ic], target.pos[ic + 1], target.pos[ic + 2]], colA, colB);
+          if (j % 4 === 0) pushWireSeg(target, [target.pos[ia], target.pos[ia + 1], target.pos[ia + 2]], [target.pos[ib], target.pos[ib + 1], target.pos[ib + 2]], colA, colB);
+        }
+      }
+    }
+
+    // Closed base disc + Water surface meniscus for Glass
+    const sc = recipe.scale;
+    const rings = isGlass
+      ? [{ y: -1.84, r: 0.43 * sc, col: [0.82, 0.93, 1.0] }, { y: -0.92, r: 0.355 * sc, col: [0.78, 0.93, 1.0] }]
+      : [{ y: -1.84, r: 0.30 * sc, col: recipe.baseCol }];
+    rings.forEach(rg => {
+      const centerIdx = pushVert(target, waist[0], rg.y, waist[2], 0, 1, 0, rg.col[0], rg.col[1], rg.col[2]);
+      const rStart = target.pos.length / 3;
+      for (let j = 0; j <= segs; j++) {
+        const az = (j / segs) * TAU;
+        pushVert(target, waist[0] + Math.cos(az) * rg.r, rg.y, waist[2] + Math.sin(az) * rg.r, 0, 1, 0, rg.col[0], rg.col[1], rg.col[2]);
+      }
+      for (let j = 0; j < segs; j++) target.idx.push(centerIdx, rStart + j, rStart + j + 1);
+    });
+    return;
+  }
+
+}
