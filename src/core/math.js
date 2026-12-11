@@ -20,3 +20,18 @@ export function hashString(str) {
   return h >>> 0;
 }
 
+export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+
+export function smooth(a, b, x) {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+}
+
+export function mix3(a, b, t) {
+  return [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+}
+
