@@ -356,3 +356,24 @@ function hexToRgba(hex, a) {
 
 /* ---------- Shared art inputs ---------- */
 
+function sealFor(letter, tpl) {
+  const sealSpec = WAX_SEALS[letter.seal] || WAX_SEALS.heart;
+  return { id: sealSpec.id, color: letter.sealColor || tpl.accentHex || sealSpec.color, monogram: letter.monogram || 'A & S' };
+}
+
+function postmarkFor(letter) {
+  if (!letter.postmark) return null;
+  const date = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }).toUpperCase();
+  return { city: letter.postmarkCity || 'HAND-DELIVERED', date };
+}
+
+function headerFor(letter, tpl) { return letter.headerText || tpl.defaultHeader || ''; }
+function footerFor(letter, tpl) { return letter.footerText || tpl.defaultFooter || ''; }
+
+export function buildTemplateThumb(tpl, letter = {}) {
+  return buildStationerySvg(tpl, { thumb: true, seal: sealFor(letter, tpl) });
+}
+
+/* ---------- DOM: write directly on the paper ---------- */
+
+/** Shrinks the handwriting (and its ruling) until a long letter fits the page, down to a readable floor. */
