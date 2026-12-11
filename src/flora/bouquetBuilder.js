@@ -126,6 +126,42 @@ export class BouquetDataStore {
       dirty.fillers = true;
     }
 
+    // 4. Ribbon
+    const ribbonKey = `${layout.id}|${spec.ribbon}|${spec.ribbonTint}`;
+    if (this._keys.ribbon !== ribbonKey) {
+      const pts = [], hair = [];
+      const rng = createRng(hashString(`ribbon:${ribbonKey}`));
+      buildRibbon(layout.waist, spec.ribbon, spec.ribbonTint, layout.coverScale, rng, pts, hair);
+      this.ribbon = { pts: new Float32Array(pts), hair: new Float32Array(hair) };
+      this._keys.ribbon = ribbonKey;
+      dirty.ribbon = true;
+    }
+
+    // 5. Wrap / Cover
+    const wrapKey = `${layout.id}|${spec.cover}|${spec.wrapTint}|${spec.wrapInner}`;
+    if (this._keys.wrap !== wrapKey || anyFlowerChanged || dirty.fillers) {
+      const pts = [], hair = [];
+      const rng = createRng(hashString(`wrap:${wrapKey}`));
+      const flowerPtsList = this.slots.map(s => s.pts);
+      if (this.fillers?.pts.length) flowerPtsList.push(this.fillers.pts);
+      buildCover(layout.waist, spec.cover, spec.wrapTint, spec.wrapInner, layout.coverScale, flowerPtsList, rng, pts, hair);
+      this.wrap = { pts: new Float32Array(pts), hair: new Float32Array(hair) };
+      this._keys.wrap = wrapKey;
+      dirty.wrap = true;
+    }
+
+    // 6. Constellation Echo Lines (CONN)
+    if (anyFlowerChanged || dirty.stems || dirty.fillers || !this.conn) {
+      const allSamples = [];
+      for (const s of this.slots) for (let i = 0; i < s.samples.length; i++) allSamples.push(s.samples[i]);
+      if (this.stems) for (let i = 0; i < this.stems.samples.length; i++) allSamples.push(this.stems.samples[i]);
+      if (this.fillers) for (let i = 0; i < this.fillers.samples.length; i++) allSamples.push(this.fillers.samples[i]);
+      const rng = createRng(hashString(`conn:${layout.id}`));
+      const maxConn = Math.min(4200, Math.max(800, layout.slots.length * 320));
+      this.conn = new Float32Array(buildConnections(allSamples, maxConn, rng));
+      dirty.conn = true;
+    }
+
     return dirty;
   }
 }
