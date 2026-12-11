@@ -311,4 +311,109 @@ export const LAYOUTS = {
       { p0: [0.18, -0.36, -0.12], ctrl: [0.64, 0.06, -0.22], p2: [0.98, 0.38, -0.26] },
     ],
   },
+  cascade: {
+    id: 'cascade',
+    name: 'Front Cascade',
+    waist: [0.0, -1.04, 0.0],
+    coverScale: 0.94,
+    yOffset: 0.22,
+    fovDiv: [2.36, 2.15],
+    slots: [
+      { label: 'Crown Peak', pos: [0.00, 0.84, 0.08], axis: [0.00, 0.45, 0.89], scale: 1.04, defaultSpecies: 'iris' },
+      { label: 'Upper Left', pos: [-0.46, 0.48, 0.22], axis: [-0.36, 0.30, 0.88], scale: 1.00, defaultSpecies: 'lily' },
+      { label: 'Upper Right', pos: [0.46, 0.46, 0.22], axis: [0.36, 0.28, 0.89], scale: 0.98, defaultSpecies: 'peony' },
+      { label: 'Center Focal', pos: [-0.02, 0.14, 0.42], axis: [-0.02, 0.12, 0.99], scale: 1.05, defaultSpecies: 'rose' },
+      { label: 'Mid Left', pos: [-0.52, -0.02, 0.26], axis: [-0.50, 0.06, 0.86], scale: 0.92, defaultSpecies: 'dahlia' },
+      { label: 'Mid Right', pos: [0.50, -0.04, 0.26], axis: [0.48, 0.04, 0.88], scale: 0.92, defaultSpecies: 'anemone' },
+      { label: 'Cascade Low', pos: [0.02, -0.30, 0.42], axis: [0.04, -0.18, 0.98], scale: 0.96, defaultSpecies: 'lily' },
+      { label: 'Side Left', pos: [-0.36, 0.18, -0.16], axis: [-0.72, 0.36, 0.58], scale: 0.88, defaultSpecies: 'peony' },
+      { label: 'Side Right', pos: [0.36, 0.18, -0.16], axis: [0.72, 0.36, 0.58], scale: 0.88, defaultSpecies: 'rose' },
+    ],
+    buds: [
+      { pos: [-0.34, 0.96, -0.04], axis: [-0.26, 0.90, 0.34], L: 0.46, bot: [0.06, -1.76, -0.04] },
+      { pos: [0.36, 0.92, -0.04], axis: [0.28, 0.88, 0.36], L: 0.44, bot: [-0.06, -1.76, -0.04] },
+    ],
+    babys: [
+      { pos: [-0.62, 0.68, 0.08], axis: [-0.62, 0.56, 0.54], L: 0.52 },
+      { pos: [0.62, 0.64, 0.08], axis: [0.62, 0.54, 0.56], L: 0.52 },
+      { pos: [-0.56, -0.22, 0.12], axis: [-0.68, -0.10, 0.72], L: 0.46 },
+    ],
+    leaves: 6,
+    eucalyptus: [
+      { p0: [0.16, -0.34, 0.06], ctrl: [0.62, 0.14, 0.18], p2: [0.96, 0.62, 0.22] },
+      { p0: [-0.16, -0.34, 0.06], ctrl: [-0.62, 0.14, 0.18], p2: [-0.96, 0.62, 0.22] },
+      { p0: [0.06, -0.46, 0.12], ctrl: [0.46, -0.40, 0.32], p2: [0.84, -0.26, 0.44] },
+    ],
+    lavender: [
+      { pos: [-0.22, 0.92, -0.12], axis: [-0.20, 0.92, 0.34], L: 0.58 },
+      { pos: [0.24, 0.90, -0.12], axis: [0.22, 0.92, 0.34], L: 0.58 },
+    ],
+    fern: [
+      { p0: [-0.14, -0.38, -0.06], ctrl: [-0.58, 0.04, -0.18], p2: [-0.92, 0.46, -0.24] },
+      { p0: [0.14, -0.38, -0.06], ctrl: [0.58, 0.04, -0.18], p2: [0.92, 0.46, -0.24] },
+    ],
+  },
+  quintet: {
+    id: 'quintet',
+    name: 'Sculptural Trio+',
+    waist: [0.0, -1.04, 0.0],
+    coverScale: 0.86,
+    yOffset: 0.20,
+    fovDiv: [2.25, 2.05],
+    slots: [
+      { label: 'Crown', pos: [-0.04, 0.72, 0.06], axis: [-0.06, 0.42, 0.90], scale: 1.08, defaultSpecies: 'iris' },
+      { label: 'Left Hero', pos: [-0.46, 0.24, 0.24], axis: [-0.44, 0.22, 0.87], scale: 1.06, defaultSpecies: 'lily' },
+      { label: 'Right Hero', pos: [0.44, 0.20, 0.24], axis: [0.42, 0.18, 0.89], scale: 1.02, defaultSpecies: 'peony' },
+      { label: 'Center Low', pos: [0.00, -0.08, 0.40], axis: [0.00, 0.06, 0.99], scale: 1.02, defaultSpecies: 'rose' },
+      { label: 'Back Accent', pos: [0.02, 0.34, -0.28], axis: [0.04, 0.38, -0.92], scale: 0.98, defaultSpecies: 'anemone' },
+    ],
+    buds: [
+      { pos: [-0.30, 0.86, -0.06], axis: [-0.24, 0.90, 0.34], L: 0.48, bot: [0.04, -1.76, -0.03] },
+      { pos: [0.34, 0.80, -0.06], axis: [0.28, 0.88, 0.38], L: 0.45, bot: [-0.04, -1.76, -0.03] },
+    ],
+    babys: [
+      { pos: [-0.56, 0.56, 0.06], axis: [-0.58, 0.56, 0.58], L: 0.50 },
+      { pos: [0.54, 0.54, 0.06], axis: [0.58, 0.54, 0.60], L: 0.50 },
+    ],
+    leaves: 5,
+    eucalyptus: [
+      { p0: [0.10, -0.34, 0.04], ctrl: [0.54, 0.12, 0.14], p2: [0.84, 0.56, 0.18] },
+      { p0: [-0.10, -0.34, 0.04], ctrl: [-0.54, 0.12, 0.14], p2: [-0.84, 0.56, 0.18] },
+    ],
+    lavender: [
+      { pos: [0.16, 0.84, -0.16], axis: [0.16, 0.92, 0.34], L: 0.56 },
+    ],
+    fern: [
+      { p0: [0.12, -0.32, -0.12], ctrl: [0.52, 0.12, -0.24], p2: [0.86, 0.52, -0.28] },
+      { p0: [-0.12, -0.32, -0.12], ctrl: [-0.52, 0.12, -0.24], p2: [-0.86, 0.52, -0.28] },
+    ],
+  },
+  single: {
+    id: 'single',
+    name: 'Single Stem',
+    waist: [0.0, -1.04, 0.0],
+    coverScale: 0.72,
+    yOffset: 0.22,
+    fovDiv: [2.15, 1.90],
+    slots: [
+      { label: 'Statement', pos: [0.00, 0.24, 0.14], axis: [-0.08, 0.22, 0.97], scale: 1.32, defaultSpecies: 'lily' },
+    ],
+    buds: [
+      { pos: [0.26, 0.74, -0.10], axis: [0.22, 0.90, 0.38], L: 0.46, bot: [-0.03, -1.76, -0.02] },
+    ],
+    babys: [
+      { pos: [-0.34, 0.48, -0.06], axis: [-0.42, 0.66, 0.62], L: 0.44 },
+    ],
+    leaves: 3,
+    eucalyptus: [
+      { p0: [-0.08, -0.44, 0.02], ctrl: [-0.44, 0.04, 0.08], p2: [-0.62, 0.42, 0.12] },
+    ],
+    lavender: [
+      { pos: [-0.18, 0.72, -0.18], axis: [-0.16, 0.94, 0.30], L: 0.52 },
+    ],
+    fern: [
+      { p0: [0.06, -0.42, -0.08], ctrl: [0.40, 0.08, -0.18], p2: [0.64, 0.48, -0.22] },
+    ],
+  },
 };
+
