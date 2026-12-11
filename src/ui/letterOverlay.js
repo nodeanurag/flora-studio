@@ -333,5 +333,28 @@ export function createLetterOverlay({ rootEl, spec, isGiftMode, onLetterMutate, 
     onToggleOpen?.(false);
   }
 
-  return { open, close, refresh() {}, isOpen: () => isOpen };
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && isOpen) close();
+  });
+
+  renderTrigger();
+
+  return {
+    open,
+    close,
+    refresh() {
+      if (isOpen) {
+        if (unboxing) {
+          pendingRefresh = true;
+          return;
+        }
+        const ae = document.activeElement;
+        if (ae && modal.contains(ae) && ae.classList?.contains('lt-field')) return;
+        renderModal(false);
+      } else {
+        renderTrigger();
+      }
+    },
+    isOpen: () => isOpen,
+  };
 }
