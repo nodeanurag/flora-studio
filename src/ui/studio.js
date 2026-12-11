@@ -342,6 +342,33 @@ export function mountStudio({
       sTint.append(row);
       root.append(sTint);
     }
+
+    const sRib = makeSection('Ribbon Style');
+    addOptionGrid(sRib, Object.values(RIBBONS), {
+      isActive: r => spec.ribbon === r.id,
+      onPick: r => {
+        spec.preset = 'custom';
+        spec.ribbon = r.id;
+        update();
+      },
+    });
+
+    if (spec.ribbon !== 'none') {
+      const w = el('label', 'color-well');
+      w.style.marginTop = '8px';
+      const inp = el('input');
+      inp.type = 'color';
+      inp.value = spec.ribbonTint;
+      inp.addEventListener('input', e => {
+        spec.preset = 'custom';
+        spec.ribbonTint = e.target.value;
+        update();
+      });
+      w.append(inp, el('span', '', 'Ribbon Color'));
+      sRib.append(w);
+    }
+    root.append(sRib);
   }
+
   return {};
 }
