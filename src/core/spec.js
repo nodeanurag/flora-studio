@@ -220,3 +220,95 @@ export const LIGHTING_MOODS = {
   moonlight: { id: 'moonlight', name: 'Moonlight', keyCol: '#d6e4ff', rimCol: '#9980ff', bg: '#04060d' },
 };
 
+export const LAYOUTS = {
+  dome: {
+    id: 'dome',
+    name: '360° Dome',
+    waist: [0.0, -1.04, 0.0],
+    coverScale: 1.0,
+    yOffset: 0.25,
+    fovDiv: [2.48, 2.28],
+    slots: [
+      { label: 'Front Left', pos: [-0.52, 0.38, 0.34], axis: [-0.50, 0.28, 0.82], scale: 1.0, defaultSpecies: 'lily' },
+      { label: 'Front Right', pos: [0.48, 0.36, 0.34], axis: [0.46, 0.26, 0.85], scale: 0.98, defaultSpecies: 'peony' },
+      { label: 'Front Heart', pos: [0.00, 0.08, 0.48], axis: [0.00, 0.14, 0.99], scale: 0.96, defaultSpecies: 'rose' },
+      { label: 'Front Low L', pos: [-0.46, -0.10, 0.30], axis: [-0.52, 0.08, 0.85], scale: 0.90, defaultSpecies: 'dahlia' },
+      { label: 'Front Low R', pos: [0.46, -0.10, 0.30], axis: [0.52, 0.08, 0.85], scale: 0.90, defaultSpecies: 'anemone' },
+      { label: 'Back Right', pos: [0.50, 0.38, -0.34], axis: [0.48, 0.28, -0.83], scale: 0.98, defaultSpecies: 'lily' },
+      { label: 'Back Left', pos: [-0.44, 0.42, -0.34], axis: [-0.46, 0.34, -0.82], scale: 0.94, defaultSpecies: 'iris' },
+      { label: 'Back Heart', pos: [-0.02, 0.08, -0.48], axis: [-0.02, 0.14, -0.99], scale: 0.96, defaultSpecies: 'rose' },
+      { label: 'Back Low R', pos: [0.46, -0.10, -0.30], axis: [0.52, 0.08, -0.85], scale: 0.90, defaultSpecies: 'dahlia' },
+      { label: 'Back Low L', pos: [-0.46, -0.10, -0.30], axis: [-0.52, 0.08, -0.85], scale: 0.90, defaultSpecies: 'anemone' },
+      { label: 'Top Crown', pos: [0.02, 0.88, 0.08], axis: [0.04, 0.82, 0.56], scale: 1.0, defaultSpecies: 'iris' },
+      { label: 'Back Crown', pos: [-0.08, 0.76, -0.26], axis: [-0.10, 0.74, -0.66], scale: 0.94, defaultSpecies: 'peony' },
+      { label: 'Left Flank', pos: [-0.56, 0.14, 0.00], axis: [-0.94, 0.34, 0.00], scale: 0.90, defaultSpecies: 'peony' },
+      { label: 'Right Flank', pos: [0.56, 0.14, 0.00], axis: [0.94, 0.34, 0.00], scale: 0.92, defaultSpecies: 'rose' },
+    ],
+    buds: [
+      { pos: [-0.36, 0.94, 0.24], axis: [-0.30, 0.86, 0.42], L: 0.44, bot: [0.06, -1.76, -0.05] },
+      { pos: [0.40, 0.86, 0.14], axis: [0.34, 0.88, 0.34], L: 0.42, bot: [-0.06, -1.76, -0.04] },
+      { pos: [0.36, 0.92, -0.24], axis: [0.30, 0.86, -0.42], L: 0.44, bot: [-0.06, -1.76, 0.05] },
+      { pos: [-0.42, 0.82, -0.14], axis: [-0.34, 0.88, -0.34], L: 0.42, bot: [0.06, -1.76, 0.04] },
+    ],
+    babys: [
+      { pos: [-0.58, 0.68, 0.28], axis: [-0.62, 0.60, 0.50], L: 0.50 },
+      { pos: [0.58, 0.66, 0.26], axis: [0.62, 0.58, 0.52], L: 0.50 },
+      { pos: [0.56, 0.66, -0.28], axis: [0.60, 0.58, -0.54], L: 0.50 },
+      { pos: [-0.56, 0.66, -0.28], axis: [-0.60, 0.58, -0.54], L: 0.50 },
+    ],
+    leaves: 8,
+    eucalyptus: [
+      { p0: [0.22, -0.28, 0.22], ctrl: [0.64, 0.16, 0.40], p2: [0.98, 0.58, 0.42] },
+      { p0: [-0.22, -0.28, 0.22], ctrl: [-0.64, 0.16, 0.40], p2: [-0.98, 0.58, 0.42] },
+      { p0: [0.22, -0.28, -0.22], ctrl: [0.64, 0.16, -0.40], p2: [0.98, 0.58, -0.42] },
+      { p0: [-0.22, -0.28, -0.22], ctrl: [-0.64, 0.16, -0.40], p2: [-0.98, 0.58, -0.42] },
+    ],
+    lavender: [
+      { pos: [-0.26, 0.88, -0.10], axis: [-0.24, 0.90, 0.36], L: 0.60 },
+      { pos: [0.28, 0.84, -0.14], axis: [0.26, 0.88, -0.40], L: 0.58 },
+      { pos: [0.00, 0.96, -0.22], axis: [0.02, 0.94, -0.34], L: 0.62 },
+    ],
+    fern: [
+      { p0: [0.16, -0.30, -0.14], ctrl: [0.60, 0.22, -0.32], p2: [0.96, 0.66, -0.38] },
+      { p0: [-0.16, -0.30, -0.14], ctrl: [-0.60, 0.22, -0.32], p2: [-0.96, 0.66, -0.38] },
+    ],
+  },
+  'korean-fan': {
+    id: 'korean-fan',
+    name: 'Korean Fan',
+    waist: [0.0, -1.04, 0.0],
+    coverScale: 0.92,
+    yOffset: 0.24,
+    fovDiv: [2.40, 2.22],
+    slots: [
+      { label: 'Tall Crown', pos: [-0.16, 0.84, -0.06], axis: [-0.14, 0.48, 0.86], scale: 1.04, defaultSpecies: 'orchid' },
+      { label: 'Upper Right', pos: [0.36, 0.62, 0.08], axis: [0.32, 0.38, 0.87], scale: 0.98, defaultSpecies: 'tulip' },
+      { label: 'Left Wing', pos: [-0.50, 0.32, 0.18], axis: [-0.48, 0.24, 0.84], scale: 1.02, defaultSpecies: 'peony' },
+      { label: 'Center Heart', pos: [0.04, 0.16, 0.38], axis: [0.04, 0.16, 0.99], scale: 1.06, defaultSpecies: 'rose' },
+      { label: 'Right Accent', pos: [0.48, 0.10, 0.22], axis: [0.48, 0.12, 0.87], scale: 0.96, defaultSpecies: 'anemone' },
+      { label: 'Front Dip', pos: [-0.22, -0.16, 0.36], axis: [-0.22, -0.06, 0.97], scale: 0.92, defaultSpecies: 'tulip' },
+      { label: 'Back Halo', pos: [0.10, 0.44, -0.26], axis: [0.10, 0.46, -0.88], scale: 0.96, defaultSpecies: 'lily' },
+    ],
+    buds: [
+      { pos: [0.22, 0.96, -0.12], axis: [0.20, 0.92, 0.32], L: 0.48, bot: [-0.04, -1.76, -0.03] },
+      { pos: [-0.46, 0.72, -0.08], axis: [-0.38, 0.86, 0.34], L: 0.46, bot: [0.05, -1.76, -0.03] },
+    ],
+    babys: [
+      { pos: [-0.58, 0.54, 0.04], axis: [-0.58, 0.56, 0.58], L: 0.50 },
+      { pos: [0.56, 0.42, 0.08], axis: [0.58, 0.48, 0.64], L: 0.48 },
+    ],
+    leaves: 5,
+    eucalyptus: [
+      { p0: [-0.14, -0.28, -0.04], ctrl: [-0.58, 0.28, -0.02], p2: [-0.94, 0.78, 0.04] },
+      { p0: [0.14, -0.28, -0.02], ctrl: [0.56, 0.22, 0.08], p2: [0.92, 0.64, 0.16] },
+    ],
+    lavender: [
+      { pos: [0.06, 0.98, -0.18], axis: [0.08, 0.94, 0.32], L: 0.64 },
+      { pos: [-0.34, 0.80, -0.14], axis: [-0.32, 0.88, 0.36], L: 0.58 },
+    ],
+    fern: [
+      { p0: [-0.12, -0.32, -0.16], ctrl: [-0.56, 0.18, -0.28], p2: [-0.96, 0.62, -0.32] },
+      { p0: [0.18, -0.36, -0.12], ctrl: [0.64, 0.06, -0.22], p2: [0.98, 0.38, -0.26] },
+    ],
+  },
+};
