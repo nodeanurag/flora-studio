@@ -80,5 +80,52 @@ export function mountStudio({
     renderTabBody();
   }
 
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function makeSection(label, rightText) {
+    const sec = el('div', 'section');
+    const lbl = el('div', 'section-label');
+    lbl.append(el('span', '', label));
+    if (rightText !== undefined) lbl.append(el('span', 'section-value', rightText));
+    sec.append(lbl);
+    return sec;
+  }
+
+  function addOptionGrid(parent, items, {
+    cols = 2,
+    spanFirst = false,
+    center = true,
+    compact = false,
+    btnClass = '',
+    marginTop = '',
+    isActive = () => false,
+    labelOf = item => item.name,
+    decorate,
+    onPick,
+  }) {
+    const grid = el('div', `grid-${cols}`);
+    if (marginTop) grid.style.marginTop = marginTop;
+    items.forEach((item, idx) => {
+      const spanCls = spanFirst && idx === 0 ? ' is-span' : '';
+      const centerCls = (center || (spanFirst && idx === 0)) ? ' is-center' : '';
+      const compactCls = compact ? ' is-compact' : '';
+      const extraCls = btnClass ? ` ${btnClass}` : '';
+      const actCls = isActive(item, idx) ? ' is-active' : '';
+      const b = el('button', `opt-btn${spanCls}${centerCls}${compactCls}${extraCls}${actCls}`);
+      b.type = 'button';
+      if (decorate) decorate(b, item, idx);
+      else b.textContent = labelOf(item, idx);
+      b.addEventListener('click', () => onPick(item, idx));
+      grid.append(b);
+    });
+    parent.append(grid);
+    return grid;
+  }
+
   return {};
 }
