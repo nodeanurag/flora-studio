@@ -335,3 +335,50 @@ function addStemMesh(acc, p0, p1, p2, rad, segs = 12) {
   addTubeMesh(acc, pts, radii, 6, () => [0.22, 0.46, 0.18], true);
 }
 
+function addLavenderMesh(acc, fr, L, coarse) {
+  const pts = [fr.pt([0, 0, 0]), fr.pt([0, 0, L * 0.48]), fr.pt([0, 0, L * 0.96])];
+  addTubeMesh(acc, pts, [0.011 * L, 0.009 * L, 0.006 * L], 4, t => mix3([0.24, 0.40, 0.22], [0.38, 0.56, 0.36], t), true);
+  const whorls = coarse ? 5 : 8;
+  for (let w = 0; w < whorls; w++) {
+    const wt = 0.46 + 0.50 * (w / (whorls - 1));
+    const zBase = wt * L;
+    const fRad = 0.044 * L * (1.15 - 0.55 * (w / whorls));
+    const nBuds = coarse ? 4 : 6;
+    const col = mix3([0.44, 0.30, 0.72], [0.74, 0.62, 0.94], w / whorls);
+    for (let b = 0; b < nBuds; b++) {
+      const az = w * 0.7 + b * TAU / nBuds;
+      const wp = fr.pt([Math.cos(az) * fRad, Math.sin(az) * fRad, zBase + 0.025 * L]);
+      addEllipsoidMesh(acc, wp, fr.X, fr.Y, fr.Z, 0.018 * L, 0.018 * L, 0.032 * L, col, 3, 5);
+    }
+  }
+}
+
+function addFernMesh(acc, p0, ctrl, p2, coarse, rng) {
+  const pts = [], radii = [];
+  const segs = coarse ? 5 : 8;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs, m = 1 - t;
+    pts.push([0, 1, 2].map(q => m * m * p0[q] + 2 * m * t * ctrl[q] + t * t * p2[q]));
+    radii.push(0.009 * (1 - 0.45 * t));
+  }
+  addTubeMesh(acc, pts, radii, 4, () => [0.16, 0.34, 0.12], true);
+  const pinnae = coarse ? 7 : 11;
+  const fStyle = { color: u => mix3([0.15, 0.36, 0.14], [0.42, 0.64, 0.28], u * 0.8) };
+  for (let k = 1; k <= pinnae; k++) {
+    const t = 0.18 + 0.78 * (k / pinnae), m = 1 - t;
+    const pos = [0, 1, 2].map(q => m * m * p0[q] + 2 * m * t * ctrl[q] + t * t * p2[q]);
+    const tan = norm([0, 1, 2].map(q => 2 * m * (ctrl[q] - p0[q]) + 2 * t * (p2[q] - ctrl[q])));
+    let side = cross(tan, [0, 1, 0]);
+    if (Math.hypot(side[0], side[1], side[2]) < 1e-3) side = [1, 0, 0];
+    side = norm(side);
+    const pLen = 0.20 * Math.sin(Math.PI * Math.pow(k / (pinnae + 1), 0.72));
+    for (const sgn of [-1, 1]) {
+      const fr = frame(pos, [side[0] * sgn * 0.92 + tan[0] * 0.38, side[1] * sgn + tan[1] * 0.35 + 0.12, side[2] * sgn * 0.92 + tan[2] * 0.38]);
+      addPetalMesh(acc, fr, {
+        L: pLen, W: pLen * 0.24, az: 0, p1: 0.45, p2: 0.50, keel: 0.02,
+        phi0: 1.25, a1: 0.18, a2: 0.08, tw: 0, bend: 0, k: 0.12, ruf: 0.02, fr: 6, ph: k,
+      }, fStyle, coarse ? 3 : 5, coarse ? 2 : 3, rng, coarse);
+    }
+  }
+}
+
