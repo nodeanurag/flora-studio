@@ -92,3 +92,60 @@ export function waxSealInner(sealId = 'heart', color = '#8c1722', monogram = 'A 
     ${glyphs[sealId] || glyphs.heart}`;
 }
 
+/* ---------- Sticker art (centred on 0,0, roughly 100 units wide) ---------- */
+
+function bowArt(c) {
+  const dark = shade(c, -0.38), hi = shade(c, 0.42);
+  const half = `
+    <path d="M2 -2 C-10 -30 -54 -46 -62 -20 C-68 0 -40 8 -4 4 Z" fill="${c}"/>
+    <path d="M-4 2 C-22 -10 -44 -14 -52 -6 C-40 -4 -22 0 -4 6 Z" fill="${dark}" opacity="0.55"/>
+    <path d="M-54 -24 C-44 -38 -22 -32 -8 -12" fill="none" stroke="${hi}" stroke-width="3.2" stroke-linecap="round" opacity="0.6"/>
+    <path d="M-2 4 C-10 22 -22 44 -38 66 L-25 63 L-19 76 C-6 54 2 30 4 8 Z" fill="${c}"/>
+    <path d="M-6 12 C-12 28 -20 44 -30 60" fill="none" stroke="${hi}" stroke-width="2" opacity="0.4"/>`;
+  return `<g>${half}</g><g transform="scale(-1 1) rotate(4)">${half}</g>
+    <ellipse cx="0" cy="1" rx="11" ry="10" fill="${dark}"/>
+    <ellipse cx="-1" cy="-1" rx="8.5" ry="7.5" fill="${c}"/>
+    <path d="M-6 -4 Q0 -8 5 -4" stroke="${hi}" stroke-width="2" fill="none" opacity="0.7"/>`;
+}
+
+function roseHead(cx, cy, r, c) {
+  const d = shade(c, -0.28);
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>
+    <path d="M${r1(cx - r * 0.6)} ${cy} a${r1(r * 0.6)} ${r1(r * 0.55)} 0 1 1 ${r1(r * 1.2)} 0 a${r1(r * 0.42)} ${r1(r * 0.38)} 0 1 1 ${r1(-r * 0.84)} 0 a${r1(r * 0.22)} ${r1(r * 0.2)} 0 1 1 ${r1(r * 0.44)} 0" fill="none" stroke="${d}" stroke-width="${r1(r * 0.15)}" stroke-linecap="round"/>`;
+}
+
+function fernArt(c) {
+  let o = `<path d="M-21 42 Q-7 -2 21 -42" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
+  for (let i = 0; i < 7; i++) {
+    const t = 0.1 + i * 0.125;
+    const px = quad(-21, -7, 21, t), py = quad(42, -2, -42, t);
+    const w = (1 - t * 0.62) * 22;
+    o += `<ellipse cx="${r1(px - w * 0.5)}" cy="${r1(py - 2)}" rx="${r1(w * 0.55)}" ry="3.7" transform="rotate(-30 ${r1(px)} ${r1(py)})" fill="${c}" opacity="${r1(0.92 - i * 0.04)}"/>` +
+      `<ellipse cx="${r1(px + w * 0.5)}" cy="${r1(py + 3)}" rx="${r1(w * 0.5)}" ry="3.4" transform="rotate(22 ${r1(px)} ${r1(py)})" fill="${c}" opacity="${r1(0.92 - i * 0.04)}"/>`;
+  }
+  return o;
+}
+
+function lilyArt(c = '#fbf8f0', leaf = '#5d7a4e') {
+  const petal = 'M0 0 C-7 -9 -6 -24 0 -34 C6 -24 7 -9 0 0Z';
+  const stamens = [20, 80, 140, 200, 260, 320].map(a => {
+    const rad = a * Math.PI / 180;
+    const ex = r1(Math.sin(rad) * 15), ey = r1(-Math.cos(rad) * 15);
+    return `<line x1="0" y1="0" x2="${ex}" y2="${ey}" stroke="#9fae66" stroke-width="1"/><ellipse cx="${ex}" cy="${ey}" rx="2.4" ry="1.4" fill="#b8752a"/>`;
+  }).join('');
+  return `<path d="M-32 48 Q-12 18 8 -8" fill="none" stroke="${leaf}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-20 26 Q-28 12 -30 0" fill="none" stroke="${leaf}" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M-22 34 C-40 26 -46 12 -42 2 C-32 8 -25 18 -22 34Z" fill="${leaf}"/>
+    <path d="M-14 22 C-2 20 8 26 13 35 C2 35 -8 30 -14 22Z" fill="${leaf}" opacity="0.9"/>
+    <ellipse cx="-31" cy="-6" rx="4.6" ry="10" transform="rotate(-12 -31 -6)" fill="${c}" stroke="#d6cbb8" stroke-width="0.8"/>
+    <g transform="translate(10 -12)">${[0, 60, 120, 180, 240, 300].map(a => `<path d="${petal}" transform="rotate(${a})" fill="${c}" stroke="#d6cbb8" stroke-width="0.8"/>`).join('')}
+    ${stamens}<circle r="3" fill="#ddc86c"/></g>`;
+}
+
+function sakuraArt(col = '#ffd8e6') {
+  return `<path d="M-44 -18 Q-8 2 34 -6" fill="none" stroke="#7d594b" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M-10 -4 Q0 12 -6 26" fill="none" stroke="#7d594b" stroke-width="1.8" stroke-linecap="round"/>
+    ${[[-18, -8, 1.15], [18, -6, 1], [-4, 22, 0.85], [38, -12, 0.6]].map(([cx, cy, s]) =>
+      `<g transform="translate(${cx} ${cy}) scale(${s})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-9" rx="5" ry="8" transform="rotate(${a})" fill="${col}" stroke="#e394ae" stroke-width="0.7"/>`).join('')}<circle r="3" fill="#e1859c"/></g>`).join('')}`;
+}
+
