@@ -455,7 +455,36 @@ export function renderLetterSheetDOM(container, { letter, readOnly = false, onEd
     inp.addEventListener('input', e => onEdit?.(key, e.target.value));
     return inp;
   };
+
+  if (headerVal) {
+    writing.append(field('input', 'lt-header', { value: headerVal, placeholder: 'Title', maxLength: 60, key: 'headerText', label: 'Letter title' }));
+  }
+  if (!readOnly || letter.to) {
+    writing.append(field('input', 'lt-to', { value: letter.to || '', placeholder: 'Dear…', maxLength: 80, key: 'to', label: 'Greeting' }));
+  }
+  writing.append(field('textarea', 'lt-body', {
+    value: readOnly ? (letter.body || 'With love, folded inside these blooms.') : (letter.body || ''),
+    placeholder: 'Write your letter right here on the page…',
+    maxLength: 4000,
+    key: 'body',
+    label: 'Letter',
+  }));
+  if (!readOnly || letter.from) {
+    writing.append(field('input', 'lt-from', { value: letter.from || '', placeholder: 'With love, your name', maxLength: 80, key: 'from', label: 'Sign-off' }));
+  }
+  if (footerVal) {
+    const f = document.createElement('div');
+    f.className = 'lt-footer';
+    f.textContent = footerVal;
+    writing.append(f);
+  }
+
   card.append(art, writing);
   container.append(card);
+  const hasPhoto = isSafePhotoDataUrl(letter.photo);
+  container.classList.toggle('has-photo', hasPhoto);
+  if (hasPhoto) container.append(buildPolaroid(letter.photo, letter.photoCaption, 'lt-polaroid'));
+  if (readOnly) fitReadingText(card);
   return { card, tpl };
 }
+
