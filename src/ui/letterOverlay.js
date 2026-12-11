@@ -63,3 +63,121 @@ function recipientName(lt) {
   return (lt.to || '').trim().replace(/^((dear(est)?|my|hey|hi|to)\s+)+/i, '').replace(/[,:;.!]+$/, '');
 }
 
+export function createLetterOverlay({ rootEl, spec, isGiftMode, onLetterMutate, onToggleOpen, onExportPoster, onToast }) {
+  let isOpen = false;
+  let isComposer = false;
+  let unlocked = false;
+  let dockWasOpen = false;
+  let unboxTimers = [];
+  let unboxing = false;
+  let pendingRefresh = false;
+
+  const envWrap = document.createElement('div');
+  envWrap.className = 'env-stage-trigger';
+  envWrap.setAttribute('data-ui', '');
+
+  const modal = document.createElement('div');
+  modal.className = 'letter-modal';
+  modal.setAttribute('data-ui', '');
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-label', 'Keepsake letter');
+
+  const petalsLayer = document.createElement('div');
+  petalsLayer.className = 'letter-petals';
+
+  rootEl.append(petalsLayer, envWrap, modal);
+
+  function spawnPressedPetals() {
+    if (reducedMotion()) return;
+    petalsLayer.innerHTML = '';
+    const cols = spec.slots.slice(0, 5).map(s => [s.primary, s.rim]).flat();
+    const narrow = window.innerWidth < 720;
+    for (let i = 0; i < 14; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'pressed-petal';
+      sp.style.left = narrow ? `${8 + Math.random() * 84}vw` : `${52 + Math.random() * 44}vw`;
+      sp.style.background = cols[i % cols.length] || '#f6a8c0';
+      sp.style.animationDelay = `${(Math.random() * 0.55).toFixed(2)}s`;
+      sp.style.setProperty('--drift', `${((Math.random() - 0.5) * 90).toFixed(0)}px`);
+      petalsLayer.append(sp);
+      setTimeout(() => sp.remove(), 4200);
+    }
+  }
+
+  function renderTrigger() {
+    const lt = spec.letter || createDefaultLetter();
+    const shouldShow = hasAttachedLetter(spec) && !isOpen;
+    envWrap.style.display = shouldShow ? 'flex' : 'none';
+    if (!shouldShow) return;
+
+    const env = ENVELOPE_STOCKS[lt.envelope] || ENVELOPE_STOCKS.kraft;
+    const tpl = resolveTemplate(lt.template);
+    const isLocked = !!lt.lockHash && !unlocked && !isComposer;
+    const name = recipientName(lt);
+
+    envWrap.replaceChildren();
+    const lockPanel = document.createElement('div');
+    lockPanel.className = 'lock-popover';
+    lockPanel.hidden = true;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `mini-envelope${isLocked ? ' is-locked' : ''}`;
+    btn.setAttribute('aria-label', isLocked ? 'Unseal the letter' : 'Open the letter');
+    applyEnvelopeVars(btn, env);
+    btn.innerHTML = `<span class="mini-env-flap"></span><span class="mini-env-seal">${createWaxSealSvg(lt.seal, sealColorFor(lt, tpl), lt.monogram, 'mini-seal-svg')}</span>`;
+    const toEl = document.createElement('span');
+    toEl.className = 'mini-env-to';
+    toEl.textContent = name ? `for ${name}` : 'a letter for you';
+    btn.append(toEl);
+
+    const hint = document.createElement('span');
+    hint.className = 'env-hint';
+    hint.textContent = isLocked ? 'Sealed · answer to open' : (isGiftMode ? 'Tap to open' : 'Read as recipient');
+
+    btn.addEventListener('click', () => {
+      if (isLocked) {
+        lockPanel.hidden = !lockPanel.hidden;
+        if (!lockPanel.hidden) lockPanel.querySelector('input')?.focus();
+        return;
+      }
+      open(false);
+    });
+
+    if (isLocked) {
+      const qEl = document.createElement('div');
+      qEl.className = 'lock-q';
+      qEl.textContent = lt.lockQuestion || 'Secret passcode required';
+      const row = document.createElement('div');
+      row.className = 'lock-row';
+      const inp = document.createElement('input');
+      inp.type = 'password';
+      inp.placeholder = 'Your answer';
+      inp.setAttribute('aria-label', 'Answer to unseal the letter');
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.textContent = 'Unseal';
+      const tryUnlock = () => {
+        if (hashPasscode(inp.value) === lt.lockHash) {
+          unlocked = true;
+          lockPanel.hidden = true;
+          open(false);
+        } else {
+          inp.value = '';
+          inp.classList.add('is-shake');
+          setTimeout(() => inp.classList.remove('is-shake'), 360);
+          onToast?.('That answer does not match');
+        }
+      };
+      go.addEventListener('click', tryUnlock);
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+      row.append(inp, go);
+      lockPanel.append(qEl, row);
+      envWrap.append(lockPanel);
+    }
+
+    envWrap.append(btn, hint);
+  }
+
+  return { open() {}, close() {}, refresh() {}, isOpen: () => false };
+}
