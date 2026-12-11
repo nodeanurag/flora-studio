@@ -852,3 +852,297 @@ body.theme-cyan .specimen-tag {
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
 }
+/* ============================================================
+   Phase 6: 22 Stationery Templates, Envelope & Gift Reveal UI
+   ============================================================ */
+
+body.mode-gift #dock,
+body.mode-gift #btnDock,
+body.mode-gift #btnCover {
+  display: none !important;
+}
+
+.gift-banner {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+  padding: 4px 4px 4px 16px;
+  border-radius: 999px;
+  background: var(--surface-elev);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(14px);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.gift-banner-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gift-banner-msg strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gift-banner-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+  flex: none;
+}
+body.mode-gift #btnDock + .transport-sep {
+  display: none;
+}
+
+/* Sealed envelope trigger */
+.env-stage-trigger {
+  position: fixed;
+  right: 28px;
+  bottom: 76px;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+
+body.mode-gift .env-stage-trigger {
+  right: 50%;
+  bottom: 84px;
+  transform: translateX(50%);
+}
+
+.mini-envelope {
+  --env-w: 200px;
+  position: relative;
+  width: var(--env-w);
+  aspect-ratio: 1.6;
+  padding: 0;
+  border: 1px solid var(--env-border, #9c7b58);
+  border-radius: 6px;
+  background:
+    radial-gradient(120% 90% at 30% 20%, rgba(255, 255, 255, 0.16), transparent 60%),
+    var(--env-bg, #c9aa88);
+  color: var(--env-ink, #3a2719);
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.12) inset, 0 22px 46px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  overflow: hidden;
+  transform: rotate(-3deg);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease-out;
+}
+
+body.mode-gift .mini-envelope {
+  --env-w: 240px;
+  animation: envBob 3.4s ease-in-out infinite;
+}
+
+.mini-envelope::before,
+.mini-envelope::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* side folds */
+.mini-envelope::before {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.1));
+  clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 50% 54%, 0 100%);
+}
+
+/* bottom pocket */
+.mini-envelope::after {
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.05));
+  clip-path: polygon(0 100%, 50% 50%, 100% 100%);
+}
+
+.mini-envelope:hover,
+.mini-envelope:focus-visible {
+  transform: rotate(0deg) translateY(-6px);
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.12) inset, 0 30px 60px rgba(0, 0, 0, 0.58), 0 6px 14px rgba(0, 0, 0, 0.3);
+}
+
+.mini-envelope:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.mini-env-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 62%;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.06)), var(--env-flap, #be9b76);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mini-envelope:hover .mini-env-flap {
+  transform: scaleY(0.9);
+}
+
+.mini-env-seal {
+  position: absolute;
+  top: 62%;
+  left: 50%;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  transform: translate(-50%, -58%);
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.38));
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mini-envelope:hover .mini-env-seal {
+  transform: translate(-50%, -64%) rotate(-6deg);
+}
+
+.mini-envelope.is-locked .mini-env-seal::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #1d1714 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23f3e6cc' d='M5 7V5a3 3 0 0 1 6 0v2h.5c.3 0 .5.2.5.5v5c0 .3-.2.5-.5.5h-7a.5.5 0 0 1-.5-.5v-5c0-.3.2-.5.5-.5H5zm1.3 0h3.4V5a1.7 1.7 0 0 0-3.4 0v2z'/%3E%3C/svg%3E") center / 10px no-repeat;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+}
+
+.mini-seal-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mini-env-to {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 9px;
+  z-index: 2;
+  font-family: 'Cormorant Garamond', var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.env-hint {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+@keyframes envBob {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  50% { transform: rotate(-1.5deg) translateY(-7px); }
+}
+
+/* Secret Unlock Question Popover */
+.lock-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(88vw, 290px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-elev);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
+}
+
+.lock-popover[hidden] {
+  display: none;
+}
+
+.lock-q {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.lock-row {
+  display: flex;
+  gap: 6px;
+}
+
+.lock-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.lock-row input.is-shake {
+  border-color: #f43f5e;
+  animation: lockShake 320ms ease-in-out;
+}
+
+@keyframes lockShake {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* Drifting Bouquet-Matched Pressed Petals */
+.letter-petals {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pressed-petal {
+  position: absolute;
+  top: -22px;
+  width: 13px;
+  height: 17px;
+  border-radius: 65% 35% 60% 40%;
+  opacity: 0.82;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  animation: petalFall 3.8s ease-in forwards;
+}
+
+@keyframes petalFall {
+  to {
+    transform: translateY(105vh) translateX(var(--drift, 35px)) rotate(280deg);
+    opacity: 0;
+  }
+}
+
