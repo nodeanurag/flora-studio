@@ -306,3 +306,64 @@ function stickerMarkup(st, C, ctx) {
 
 /* ---------- Under/over layers ---------- */
 
+const LOREM = [
+  'euismod lacinia at quis risus sed vulputate odio.', 'Ut tellus elementum sagittis vitae et leo duis ut diam.',
+  'Cras ornare arcu dui vivamus arcu felis bibendum.', 'Magna fermentum iaculis eu non diam phasellus.',
+  'Eget sit amet tellus cras adipiscing enim eu turpis.', 'Viverra justo nec ultrices dui sapien eget mi proin.',
+  'Curabitur gravida arcu ac tortor dignissim convallis.', 'Faucibus pulvinar elementum integer enim neque volutpat.',
+];
+
+function wavyRow(x0, y, len, amp = 3.5, seg = 9) {
+  let d = `M${r1(x0)} ${r1(y)} q${seg / 2} ${-amp * 2} ${seg} 0`;
+  for (let i = seg; i < len; i += seg) d += ` t${seg} 0`;
+  return d;
+}
+
+const SCRAP_ART = {
+  newsItalic: (s) => {
+    const fs = s.fs || 21;
+    let o = '';
+    let i = 0;
+    for (let yy = s.y + fs + 2; yy < s.y + s.h + fs; yy += fs * 1.22, i++) {
+      o += `<text x="${r1(s.x + 8 - (i % 3) * 24)}" y="${r1(yy)}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="${fs}" fill="${s.ink || '#4a3a2c'}" opacity="0.8">${LOREM[i % LOREM.length]} ${LOREM[(i + 3) % LOREM.length]}</text>`;
+    }
+    return s.flip ? `<g transform="rotate(180 ${s.x + s.w / 2} ${s.y + s.h / 2})">${o}</g>` : o;
+  },
+  newsColumns: (s, C) => {
+    const cols = s.cols || 4, gap = 12, pad = 14;
+    const cw = (s.w - pad * 2 - gap * (cols - 1)) / cols;
+    let d = '';
+    let heads = '';
+    for (let c = 0; c < cols; c++) {
+      const x0 = s.x + pad + c * (cw + gap);
+      let yy = s.y + pad + 30;
+      while (yy < s.y + s.h - 4) {
+        if (C.rand() < 0.05) {
+          heads += `<rect x="${r1(x0)}" y="${r1(yy)}" width="${r1(cw * (0.6 + C.rand() * 0.4))}" height="8" fill="#2b2622" opacity="0.62"/>`;
+          yy += 16;
+        } else {
+          d += `M${r1(x0)} ${r1(yy)}h${r1(cw * (0.7 + C.rand() * 0.3))}v2.6h${r1(-cw)}z`;
+          yy += 6.5;
+        }
+      }
+    }
+    return `<rect x="${s.x + pad}" y="${s.y + pad}" width="${s.w - pad * 2}" height="15" fill="#2b2622" opacity="0.7"/>
+      <path d="${d}" fill="#3a3430" opacity="0.42"/>${heads}`;
+  },
+  script: (s, C) => {
+    const fs = s.fs || 30;
+    const txt = escXml(s.text || 'I love you.');
+    let o = '';
+    for (let yy = s.y + fs; yy < s.y + s.h + fs; yy += fs * 1.12) {
+      o += `<text x="${r1(s.x + 6 - C.rand() * 40)}" y="${r1(yy)}" font-family="'Caveat','Segoe Script','Brush Script MT',cursive" font-size="${fs}" fill="${s.ink || '#2c2018'}" opacity="0.82">${Array(9).fill(txt).join('  ')}</text>`;
+    }
+    return o;
+  },
+  gingham: (s, C) => {
+    const id = `${C.u}-gp${C.n++}`;
+    const c = s.pc || '#b3202b';
+    const g = s.size || 14;
+    C.defs.push(`<pattern id="${id}" width="${g}" height="${g}" patternUnits="userSpaceOnUse"><rect width="${g}" height="${g}" fill="${s.c || '#fbf6ef'}"/><rect width="${g / 2}" height="${g}" fill="${c}" opacity="0.5"/><rect width="${g}" height="${g / 2}" fill="${c}" opacity="0.5"/></pattern>`);
+    return `<rect x="${s.x - 20}" y="${s.y - 20}" width="${s.w + 40}" height="${s.h + 40}" fill="url(#${id})"/>`;
+  },
+};
