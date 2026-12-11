@@ -39,3 +39,27 @@ function playUnfoldChime() {
   } catch {}
 }
 
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export function hasAttachedLetter(spec) {
+  const lt = spec?.letter;
+  if (!lt) return false;
+  return Boolean(lt.enabled || lt.body?.trim() || lt.to?.trim() || lt.from?.trim() || lt.lockHash);
+}
+
+function sealColorFor(lt, tpl) {
+  return lt.sealColor || tpl.accentHex || WAX_SEALS[lt.seal]?.color || '#8c1722';
+}
+
+function applyEnvelopeVars(el, env) {
+  el.style.setProperty('--env-bg', env.bg);
+  el.style.setProperty('--env-flap', env.flap);
+  el.style.setProperty('--env-inner', env.inner);
+  el.style.setProperty('--env-border', env.border);
+  el.style.setProperty('--env-ink', env.text);
+}
+
+function recipientName(lt) {
+  return (lt.to || '').trim().replace(/^((dear(est)?|my|hey|hi|to)\s+)+/i, '').replace(/[,:;.!]+$/, '');
+}
+
