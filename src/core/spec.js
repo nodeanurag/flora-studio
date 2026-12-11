@@ -47,4 +47,43 @@ export const COLOR_THEMES = {
       { primary: '#fce6ef', rim: '#ffffff', accent: '#e0eb85' },
     ],
   },
+  moonlight: {
+    id: 'moonlight',
+    name: 'Moonlight Lavender',
+    swatches: ['#6b4de6', '#cfc4ff', '#f2efff', '#38228a'],
+    wrapTint: '#cbc7d9',
+    wrapInner: '#e6e0ff',
+    ribbonTint: '#b8b0e0',
+    byIndex: [
+      { primary: '#5b3cd9', rim: '#ede8ff', accent: '#ffd966' },
+      { primary: '#9f8cf2', rim: '#f8f6ff', accent: '#d4c4ff' },
+      { primary: '#ebe6ff', rim: '#ffffff', accent: '#3c258f' },
+    ],
+  },
+  sunset: {
+    id: 'sunset',
+    name: 'Sunset Apricot',
+    swatches: ['#f25c2a', '#ffb84d', '#ffe3a3', '#d9384a'],
+    wrapTint: '#e3c7ad',
+    wrapInner: '#ffd4b8',
+    ribbonTint: '#eb9d71',
+    byIndex: [
+      { primary: '#ed5328', rim: '#ffe399', accent: '#9e1919' },
+      { primary: '#fa8946', rim: '#fff2d1', accent: '#d9384a' },
+      { primary: '#ffbf66', rim: '#fff8eb', accent: '#c94318' },
+    ],
+  },
+  bridal: {
+    id: 'bridal',
+    name: 'Ivory & Sage',
+    swatches: ['#fffdf7', '#f2e8dc', '#f5d9dc', '#c9d6be'],
+    wrapTint: '#efe8de',
+    wrapInner: '#faf7f2',
+    ribbonTint: '#e8ddd1',
+    byIndex: [
+      { primary: '#f7efe9', rim: '#ffffff', accent: '#d8e39a' },
+      { primary: '#f5dce0', rim: '#fffcfa', accent: '#c9d494' },
+    ],
+  },
 };
+
