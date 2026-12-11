@@ -1,5 +1,9 @@
-# Cloudflare Pages configuration. Used by `wrangler pages dev` / `wrangler pages deploy`,
-# and by Pages Git builds when this file is present in the repository root.
+# Cloudflare Workers (static assets) configuration.
+# Workers Builds runs `npm run build` and then `npx wrangler deploy`, which uploads dist/.
 name = "flora-studio"
-pages_build_output_dir = "./dist"
 compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist"
+# Unknown paths get dist/404.html with a 404 status.
+not_found_handling = "404-page"

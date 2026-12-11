@@ -1,5 +1,8 @@
-// Copies only the files the browser needs into dist/ for Cloudflare Pages (or any static host).
+// Copies only the files the browser needs into dist/ for Cloudflare Workers (or any static host).
 // No dependencies: run with `node scripts/build.mjs` or `npm run build`.
+//
+// Optional: set CF_WEB_ANALYTICS_TOKEN (a Cloudflare Web Analytics site token) as a build variable
+// and the beacon script is added to dist/index.html. Without it, no analytics script is included.
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -8,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist');
 const COPY = ['index.html', '404.html', 'robots.txt', '_redirects', 'assets', 'src', 'styles'];
-const MAX_FILE_BYTES = 25 * 1024 * 1024; // Cloudflare Pages per-file limit
+const MAX_FILE_BYTES = 25 * 1024 * 1024; // Cloudflare static asset per-file limit
 
 function fail(msg) {
   console.error(`build failed: ${msg}`);
@@ -24,6 +27,17 @@ for (const entry of COPY) {
   cpSync(src, join(out, entry), { recursive: true });
 }
 cpSync(join(root, 'LICENSE'), join(out, 'LICENSE.txt'));
+
+const analyticsToken = (process.env.CF_WEB_ANALYTICS_TOKEN || '').trim();
+if (analyticsToken) {
+  if (!/^[A-Za-z0-9]{16,64}$/.test(analyticsToken)) fail('CF_WEB_ANALYTICS_TOKEN does not look like a Web Analytics token');
+  const indexOut = join(out, 'index.html');
+  const page = readFileSync(indexOut, 'utf8');
+  if (!page.includes('</body>')) fail('index.html has no </body> to attach the analytics beacon to');
+  // External script only: the CSP allows static.cloudflareinsights.com but no extra inline scripts.
+  const beacon = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${analyticsToken}"}'></script>\n`;
+  writeFileSync(indexOut, page.replace('</body>', beacon + '</body>'));
+}
 
 // The CSP allows the inline import map by hash, so the hash must track index.html.
 const html = readFileSync(join(root, 'index.html'), 'utf8');
@@ -50,4 +64,4 @@ let bytes = 0;
   }
 })(out);
 
-console.log(`dist/ ready: ${files} files, ${(bytes / 1024 / 1024).toFixed(2)} MB, import map sha256-${importMapHash}`);
+console.log(`dist/ ready: ${files} files, ${(bytes / 1024 / 1024).toFixed(2)} MB, import map sha256-${importMapHash}, web analytics ${analyticsToken ? 'on' : 'off (CF_WEB_ANALYTICS_TOKEN not set)'}`);

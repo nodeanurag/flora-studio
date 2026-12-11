@@ -8,8 +8,8 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "preview": "node scripts/build.mjs && npx --yes wrangler@4 pages dev",
-    "deploy": "node scripts/build.mjs && npx --yes wrangler@4 pages deploy"
+    "preview": "node scripts/build.mjs && npx --yes wrangler@4 dev",
+    "deploy": "node scripts/build.mjs && npx --yes wrangler@4 deploy"
   },
   "engines": {
     "node": ">=18"
