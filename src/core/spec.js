@@ -589,3 +589,126 @@ export function applyLayoutToSpec(spec, layoutId) {
   spec.slots = buildSlotsForLayout(layout.id, spec.theme, forced);
 }
 
+function toBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(str) {
+  let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4) b64 += '=';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function serializeSpecCompact(spec, viewOnly = false, inlinePhoto = false) {
+  const lt = spec.letter || createDefaultLetter();
+  const includeLetter = lt.enabled || lt.body || lt.to || lt.from || lt.photo || viewOnly;
+  const compact = {
+    l: spec.layout,
+    t: spec.theme,
+    c: spec.cover,
+    wt: spec.wrapTint,
+    wi: spec.wrapInner,
+    r: spec.ribbon,
+    rt: spec.ribbonTint,
+    f: spec.fillers,
+    s: spec.slots.map(x => [x.species, x.primary, x.rim, x.accent, +x.scale.toFixed(2)]),
+    x: spec.fx,
+    st: spec.style || 'point-line',
+    n: spec.note || '',
+  };
+  if (includeLetter) {
+    compact.lt = {
+      en: !!lt.enabled,
+      tp: lt.template,
+      fn: lt.font,
+      ik: lt.ink,
+      sc: lt.sealColor || '',
+      rl: lt.ruling,
+      ev: lt.envelope,
+      sl: lt.seal,
+      mg: (lt.monogram || '').slice(0, 6),
+      pm: !!lt.postmark,
+      pc: (lt.postmarkCity || '').slice(0, 28),
+      ht: (lt.headerText || '').slice(0, 60),
+      ft: (lt.footerText || '').slice(0, 80),
+      lq: (lt.lockQuestion || '').slice(0, 80),
+      lh: lt.lockHash || '',
+      au: !!lt.audio,
+      to: (lt.to || '').slice(0, 80),
+      bd: (lt.body || '').slice(0, 4000),
+      fr: (lt.from || '').slice(0, 80),
+      pcap: (lt.photoCaption || '').slice(0, 60),
+    };
+    if (inlinePhoto && isSafePhotoDataUrl(lt.photo)) compact.lt.pd = lt.photo;
+  }
+  if (viewOnly) compact.vo = 1;
+  return compact;
+}
+
+function hydrateCompactSpec(raw) {
+  const layout = LAYOUTS[raw.l] ? raw.l : 'dome';
+  const base = createSpecFromPreset('mixed-360');
+  base.preset = 'custom';
+  base.layout = layout;
+  base.theme = COLOR_THEMES[raw.t] ? raw.t : 'garden-crimson';
+  base.cover = COVERS[raw.c] ? raw.c : 'kraft-pleat';
+  base.wrapTint = raw.wt || base.wrapTint;
+  base.wrapInner = raw.wi || base.wrapInner;
+  base.ribbon = RIBBONS[raw.r] ? raw.r : 'satin';
+  base.ribbonTint = raw.rt || base.ribbonTint;
+  if (raw.f) base.fillers = { lavender: false, fern: false, ...base.fillers, ...raw.f };
+  if (raw.x) base.fx = { ...base.fx, ...raw.x };
+  if (raw.st && STYLES[raw.st]) base.style = raw.st;
+  if (typeof raw.n === 'string') base.note = raw.n.slice(0, 140);
+  if (raw.lt && typeof raw.lt === 'object') {
+    const l = raw.lt;
+    base.letter = {
+      ...createDefaultLetter(),
+      enabled: l.en !== false,
+      template: typeof l.tp === 'string' ? l.tp : 'burgundy-cherries',
+      font: LETTER_FONTS[l.fn] ? l.fn : 'script',
+      ink: typeof l.ik === 'string' ? l.ik : '#2c1d18',
+      sealColor: typeof l.sc === 'string' ? l.sc : '',
+      ruling: LETTER_RULINGS[l.rl] ? l.rl : 'none',
+      envelope: ENVELOPE_STOCKS[l.ev] ? l.ev : 'kraft',
+      seal: WAX_SEALS[l.sl] ? l.sl : 'heart',
+      monogram: typeof l.mg === 'string' ? l.mg.slice(0, 6) : 'A & S',
+      postmark: !!l.pm,
+      postmarkCity: typeof l.pc === 'string' ? l.pc.slice(0, 28) : 'HAND-DELIVERED',
+      headerText: typeof l.ht === 'string' ? l.ht.slice(0, 60) : '',
+      footerText: typeof l.ft === 'string' ? l.ft.slice(0, 80) : '',
+      lockQuestion: typeof l.lq === 'string' ? l.lq.slice(0, 80) : '',
+      lockHash: typeof l.lh === 'string' ? l.lh : '',
+      audio: !!l.au,
+      to: typeof l.to === 'string' ? l.to : '',
+      body: typeof l.bd === 'string' ? l.bd : '',
+      from: typeof l.fr === 'string' ? l.fr : '',
+      photo: isSafePhotoDataUrl(l.pd) ? l.pd : '',
+      photoCaption: typeof l.pcap === 'string' ? l.pcap.slice(0, 60) : '',
+    };
+  }
+  const templateSlots = LAYOUTS[layout].slots;
+  if (Array.isArray(raw.s)) {
+    base.slots = templateSlots.map((tpl, idx) => {
+      const item = raw.s[idx];
+      const sp = item && SPECIES[item[0]] ? item[0] : tpl.defaultSpecies;
+      const fallback = resolveThemeColors(base.theme, sp, idx);
+      return {
+        index: idx,
+        label: tpl.label,
+        species: sp,
+        primary: item?.[1] || fallback.primary,
+        rim: item?.[2] || fallback.rim,
+        accent: item?.[3] || fallback.accent,
+        scale: clamp(Number(item?.[4]) || tpl.scale, 0.65, 1.5),
+      };
+    });
+  }
+  return base;
+}
+
