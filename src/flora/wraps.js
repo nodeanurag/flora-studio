@@ -139,3 +139,69 @@ export function evalWrapSheetColor(sheet, s, v, pleat) {
   return c;
 }
 
+export function getCoverRecipe(coverId, wrapTintHex, wrapInnerHex, coverScale) {
+  if (coverId === 'none') return null;
+
+  const baseOuter = hexToRgb(wrapTintHex || '#e2cbb8');
+  const colOuterA = mix3(baseOuter, [0.98, 0.96, 0.93], 0.16);
+  const colOuterB = mix3(baseOuter, [1.0, 0.99, 0.97], 0.44);
+  const foldOuter = shiftColor(baseOuter, 0.84);
+
+  const baseInner = hexToRgb(wrapInnerHex || '#f7c2cf');
+  const colInnerA = mix3(baseInner, [1.0, 0.98, 0.99], 0.22);
+  const colInnerB = mix3(baseInner, [1.0, 0.99, 1.0], 0.62);
+  const foldInner = mix3(baseInner, colOuterB, 0.35);
+
+  if (coverId === 'ceramic-vase' || coverId === 'glass-vase') {
+    return {
+      type: 'vessel',
+      kind: coverId,
+      baseCol: baseOuter,
+      rimCol: colOuterB,
+      scale: Math.max(0.68, coverScale),
+    };
+  }
+
+  if (coverId === 'korean-fold') {
+    const frostA = mix3(baseOuter, [0.96, 0.97, 1.0], 0.45);
+    const frostB = mix3(baseOuter, [0.99, 0.99, 1.0], 0.78);
+    const frostFold = mix3(frostA, baseInner, 0.20);
+    return {
+      type: 'sheets',
+      translucent: true,
+      sheets: [
+        // Staggered back diamond peaks
+        { kind: 'diamond', az: -2.02, span: 0.72, yShoulder: -0.26, peakBoost: 0.90, rFlare: 0.88, rOff: 0.036, pleatFreq: 5.5, pleatAmp: 0.016, clearance: 0.056, seed: 1, colA: frostA, colB: frostB, foldCol: frostFold, foldAmt: 0.16, rimMix: 0.58, pts: 4200, hair: 110, isGlass: true },
+        { kind: 'diamond', az: -1.10, span: 0.72, yShoulder: -0.30, peakBoost: 0.82, rFlare: 0.86, rOff: 0.008, pleatFreq: 5.5, pleatAmp: 0.016, clearance: 0.050, seed: 2, colA: frostA, colB: frostB, foldCol: frostFold, foldAmt: 0.16, rimMix: 0.58, pts: 4000, hair: 110, isGlass: true },
+        // Rolled lateral wings
+        { kind: 'roll', az: 2.84, span: 0.64, yShoulder: -0.18, peakBoost: 0.24, rFlare: 0.88, rOff: 0.058, pleatFreq: 6.5, pleatAmp: 0.014, clearance: 0.052, seed: 3, colA: colOuterA, colB: colOuterB, foldCol: foldOuter, foldAmt: 0.18, rimMix: 0.48, pts: 3400, hair: 95, isGlass: false },
+        { kind: 'roll', az: 0.30, span: 0.64, yShoulder: -0.20, peakBoost: 0.22, rFlare: 0.88, rOff: 0.058, pleatFreq: 6.5, pleatAmp: 0.014, clearance: 0.052, seed: 4, colA: colOuterA, colB: colOuterB, foldCol: foldOuter, foldAmt: 0.18, rimMix: 0.48, pts: 3400, hair: 95, isGlass: false },
+        // Plunging front V-apron collar
+        { kind: 'apron', az: 1.57, span: 0.96, yDip: -0.48, wingRise: 0.36, rFlare: 0.90, rOff: 0.092, pleatFreq: 8.0, pleatAmp: 0.016, clearance: 0.058, seed: 5, colA: frostA, colB: frostB, foldCol: frostFold, foldAmt: 0.15, rimMix: 0.55, pts: 4000, hair: 110, isGlass: true },
+        // Inner soft silk collar ruffles
+        { kind: 'ruffle', az: -1.57, span: 1.48, yBase: -0.02, amp: 0.14, scallopFreq: 13.0, rFlare: 0.78, rOff: -0.036, pleatFreq: 11.0, pleatAmp: 0.018, clearance: 0.034, seed: 6, colA: colInnerA, colB: colInnerB, foldCol: foldInner, foldAmt: 0.16, rimMix: 0.45, pts: 3000, hair: 90, isGlass: false },
+        { kind: 'ruffle', az: 1.57, span: 1.44, yBase: -0.22, amp: 0.10, scallopFreq: 14.0, rFlare: 0.76, rOff: -0.064, pleatFreq: 11.0, pleatAmp: 0.018, clearance: 0.030, seed: 7, colA: colInnerA, colB: colInnerB, foldCol: foldInner, foldAmt: 0.16, rimMix: 0.45, pts: 2800, hair: 85, isGlass: false },
+      ],
+    };
+  }
+
+  if (coverId === 'newsprint') {
+    const newsA = [0.86, 0.83, 0.77];
+    const newsB = [0.95, 0.93, 0.88];
+    const newsFold = [0.72, 0.69, 0.63];
+    const inkCharcoal = [0.18, 0.17, 0.21];
+    return {
+      type: 'sheets',
+      sheets: [
+        { kind: 'diamond', az: -1.62, span: 0.88, yShoulder: -0.26, peakBoost: 0.78, rFlare: 0.88, rOff: 0.012, pleatFreq: 5.5, pleatAmp: 0.015, clearance: 0.054, seed: 1, hasNewsprint: true, colA: newsA, colB: newsB, foldCol: newsFold, foldAmt: 0.22, rimMix: 0.30, pts: 4600, hair: 110, isGlass: false },
+        { kind: 'roll', az: 2.86, span: 0.64, yShoulder: -0.20, peakBoost: 0.26, rFlare: 0.88, rOff: 0.044, pleatFreq: 6.0, pleatAmp: 0.015, clearance: 0.050, seed: 2, hasNewsprint: true, colA: newsA, colB: newsB, foldCol: newsFold, foldAmt: 0.22, rimMix: 0.30, pts: 3400, hair: 95, isGlass: false },
+        { kind: 'roll', az: 0.28, span: 0.64, yShoulder: -0.22, peakBoost: 0.24, rFlare: 0.88, rOff: 0.044, pleatFreq: 6.0, pleatAmp: 0.015, clearance: 0.050, seed: 3, colA: colOuterA, colB: colOuterB, foldCol: foldOuter, foldAmt: 0.22, rimMix: 0.38, pts: 3200, hair: 90, isGlass: false },
+        { kind: 'apron', az: 1.57, span: 0.96, yDip: -0.46, wingRise: 0.35, rFlare: 0.92, rOff: 0.080, pleatFreq: 7.5, pleatAmp: 0.016, clearance: 0.056, seed: 4, hasNewsprint: true, colA: newsA, colB: newsB, foldCol: newsFold, foldAmt: 0.20, rimMix: 0.30, pts: 3800, hair: 95, isGlass: false },
+        { kind: 'ruffle', az: -1.57, span: 1.48, yBase: -0.06, amp: 0.12, scallopFreq: 12.0, rFlare: 0.78, rOff: -0.036, pleatFreq: 10.0, pleatAmp: 0.018, clearance: 0.034, seed: 5, colA: inkCharcoal, colB: colInnerB, foldCol: inkCharcoal, foldAmt: 0.15, rimMix: 0.45, pts: 2800, hair: 85, isGlass: false },
+        { kind: 'ruffle', az: 1.57, span: 1.44, yBase: -0.24, amp: 0.10, scallopFreq: 12.0, rFlare: 0.76, rOff: -0.064, pleatFreq: 10.0, pleatAmp: 0.018, clearance: 0.030, seed: 6, colA: colInnerA, colB: colInnerB, foldCol: foldInner, foldAmt: 0.18, rimMix: 0.45, pts: 2600, hair: 80, isGlass: false },
+      ],
+    };
+  }
+
+  return null;
+}
