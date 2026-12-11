@@ -1,0 +1,33 @@
+# Private working notes (never publish)
+handoff.md
+*.handoff.md
+notes/
+.design-refs/
+
+# Local test output and scratch folders
+.tmpcheck/
+.tmp/
+tmp/
+*.log
+*.tmp
+
+# Secrets and local environment
+.env
+.env.*
+*.local
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Build output and local tooling
+dist/
+_site/
+node_modules/
+.wrangler/
+.dev.vars*
