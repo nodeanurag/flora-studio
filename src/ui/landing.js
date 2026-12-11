@@ -84,5 +84,51 @@ export function mountLandingPage({ rootEl, spec, onSelectPreset, onEnterStudio, 
       <a class="hero-scroll" href="#landing-how" aria-label="Scroll to how it works"><span></span></a>
     </section>
 
+    <section id="landing-how" class="landing-band landing-band--ink">
+      <div class="landing-wrap">
+        <div class="section-head">
+          <span class="landing-kicker">How it works</span>
+          <h2 class="landing-h2">Three small steps, one keepsake.</h2>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <span class="step-icon">${STEP_ICONS.arrange}</span>
+            <span class="step-num">01</span>
+            <h3>Arrange</h3>
+            <p>Pick flowers, colours, a wrap and a ribbon. Turn it around and every side looks finished.</p>
+          </li>
+          <li class="step">
+            <span class="step-icon">${STEP_ICONS.write}</span>
+            <span class="step-num">02</span>
+            <h3>Write</h3>
+            <p>Choose one of ${LETTER_TEMPLATES.length} stationery sheets and type straight onto the page, in handwriting or type.</p>
+          </li>
+          <li class="step">
+            <span class="step-icon">${STEP_ICONS.send}</span>
+            <span class="step-num">03</span>
+            <h3>Send</h3>
+            <p>Copy one link. They open a wax-sealed envelope and read your letter beside the bouquet.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="landing-species" class="landing-band landing-band--slate">
+      <div class="landing-wrap species-grid">
+        <div class="species-intro">
+          <span class="landing-kicker">The flowers</span>
+          <h2 class="landing-h2">Nine species, <em>sculpted</em> petal by petal.</h2>
+          <p class="landing-copy">Each bloom is built from smooth curves, so petals catch the light from any angle and the back of the bouquet is as full as the front.</p>
+          <div class="spec-bar">
+            <div class="spec-item"><span class="spec-num">${String(SPECIES_LIST.length).padStart(2, '0')}</span><span class="spec-lbl">Species</span></div>
+            <div class="spec-item"><span class="spec-num">07</span><span class="spec-lbl">Wraps &amp; vases</span></div>
+            <div class="spec-item"><span class="spec-num">${styleCount}</span><span class="spec-lbl">Art styles</span></div>
+            <div class="spec-item"><span class="spec-num">${LETTER_TEMPLATES.length}</span><span class="spec-lbl">Letter sheets</span></div>
+          </div>
+        </div>
+        <ol class="herbarium" aria-label="Flower species"></ol>
+      </div>
+    </section>
+
   `;
 }
