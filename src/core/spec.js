@@ -712,3 +712,49 @@ function hydrateCompactSpec(raw) {
   return base;
 }
 
+/** Hash shown in the address bar while editing; the draft itself lives in localStorage. */
+export const STUDIO_HASH = '#studio';
+const DRAFT_KEY = 'flora-studio:draft:v1';
+
+export function saveDraft(spec) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(serializeSpecCompact(spec, false, true)));
+    return true;
+  } catch {
+    // Quota errors are most likely from the photo, so keep everything else.
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(serializeSpecCompact(spec, false, false)));
+    } catch {}
+    return false;
+  }
+}
+
+export function loadDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? hydrateCompactSpec(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Gift link: '#g=' + deflated compact JSON, then optionally '~' + the photo bytes.
+ * The photo is kept outside the deflated JSON so it is base64-encoded only once.
+ */
+export async function encodeGiftHashAsync(spec) {
+  const compact = serializeSpecCompact(spec, true);
+  const photo = photoToLinkParts(spec.letter?.photo);
+  if (photo && compact.lt) compact.lt.ph = photo.code;
+  const tail = photo && compact.lt ? `~${photo.b64url}` : '';
+  const rawBytes = new TextEncoder().encode(JSON.stringify(compact));
+  if (typeof CompressionStream === 'function') {
+    try {
+      const stream = new Blob([rawBytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      const buf = await new Response(stream).arrayBuffer();
+      return '#g=' + toBase64Url(new Uint8Array(buf)) + tail;
+    } catch {}
+  }
+  return '#g0=' + toBase64Url(rawBytes) + tail;
+}
+
