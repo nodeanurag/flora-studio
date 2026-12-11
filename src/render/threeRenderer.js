@@ -265,5 +265,57 @@ void main() {
     gl_FragColor = vec4(floralTint, 1.0);
     return;
   }
-}
-`;
+
+  if (uPrintMode == 2) {
+    // 2: 2-Color Risograph (halftone angles + slight plate misregistration + multiply overprint)
+    vec3 paper = uPaperCol - (fiber - 0.5) * 0.03 * uGrain - (fineNoise - 0.5) * 0.014 * uGrain;
+    float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+    float border = smoothstep(0.0022, 0.0, abs(edgeDist - 0.028));
+    paper = mix(paper, mix(uInkA, uInkB, 0.5), border * 0.45);
+
+    vec4 cB = texture2D(tDiffuse, vUv + vec2(2.6, -1.8) * px);
+    vec3 rgbB = pow(max(cB.rgb, vec3(0.0)), vec3(1.0 / 2.2));
+    float edgeB = edgeDetect(vUv + vec2(2.6, -1.8) * px, px * 1.2);
+
+    // Channel A: blooms & warm tones; Channel B: green foliage, shadows, wraps & crisp contour edges
+    float greenMask = smoothstep(0.0, 0.14, srgb.g - srgb.r * 0.85);
+    float greenMaskB = smoothstep(0.0, 0.14, rgbB.g - rgbB.r * 0.85);
+    float warmFlower = (1.0 - greenMask) * clamp(srgb.r - srgb.b * 0.25 + 0.32, 0.0, 1.0);
+    float wA = clamp(a * (0.14 + 0.68 * warmFlower * (1.05 - luma(srgb) * 0.45)) + edge * a * 0.18, 0.0, 0.85);
+    float wB = clamp(cB.a * (0.10 + 0.65 * greenMaskB + 0.36 * (1.0 - warmFlower) * (1.0 - luma(rgbB) * 0.6)) + edgeB * cB.a * (0.48 + 0.38 * uInkWeight), 0.0, 0.78);
+
+    // Angled line/dot halftone screens (45 deg for A, -18 deg for B)
+    float radA = (coord.x * 0.707 + coord.y * 0.707) * 0.48;
+    float radA2 = (-coord.x * 0.707 + coord.y * 0.707) * 0.48;
+    float screenA = 0.5 + 0.28 * sin(radA) + 0.22 * sin(radA2);
+    float covA = smoothstep(0.06, 0.94, clamp(wA * 1.12 - (screenA - 0.5) * 0.42 * uGrain + (fineNoise - 0.5) * 0.09, 0.0, 1.0));
+
+    float radB = (coord.x * 0.95 - coord.y * 0.31) * 0.54;
+    float screenB = 0.5 + 0.45 * sin(radB);
+    float covB = smoothstep(0.06, 0.94, clamp(wB * 1.10 - (screenB - 0.5) * 0.38 * uGrain + (fineNoise - 0.5) * 0.08, 0.0, 1.0));
+
+    vec3 passA = mix(vec3(1.0), uInkA, covA * 0.86);
+    vec3 passB = mix(vec3(1.0), uInkB, covB * 0.80);
+    gl_FragColor = vec4(paper * passA * passB, 1.0);
+    return;
+  }
+
+  // 3: Botanical Engraving Plate (watercolor wash + sepia ink contours + double hairline frame)
+  vec2 centered = (vUv - 0.5) * 2.0;
+  float vig = dot(centered, centered);
+  vec3 paper = mix(vec3(0.945, 0.905, 0.822), vec3(0.868, 0.812, 0.705), clamp(vig * 0.28, 0.0, 1.0))
+             - (fiber - 0.5) * 0.045 * uGrain - (fineNoise - 0.5) * 0.018 * uGrain;
+  float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+  float fOut = smoothstep(0.0022, 0.0, abs(edgeDist - 0.025));
+  float fIn = smoothstep(0.0016, 0.0, abs(edgeDist - 0.032));
+  vec3 sepia = vec3(0.24, 0.16, 0.12);
+  paper = mix(paper, sepia, clamp(fOut + fIn * 0.7, 0.0, 1.0) * 0.58);
+
+  vec3 washCol = mix(srgb * 0.86 + vec3(0.09, 0.06, 0.03), paper, 0.16);
+  float wetRim = smoothstep(0.05, 0.35, edge) * (1.0 - smoothstep(0.35, 0.75, edge));
+  washCol = mix(washCol, washCol * 0.84, wetRim * 0.55);
+  float hatch = (sin((coord.x + coord.y) * 1.45) * 0.5 + 0.5) * (1.0 - luma(srgb));
+  vec3 engraved = mix(washCol, sepia, clamp(edge * (0.75 + uInkWeight * 0.85) + hatch * 0.22 * uInkWeight, 0.0, 0.88));
+  gl_FragColor = vec4(mix(paper, engraved, a), 1.0);
+}`;
+
