@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050508">
+<meta name="description" content="Compose custom 360-degree 3D flower bouquets across eleven art mediums, seal a keepsake letter beside the stems, and share a view-only gift link.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Flora Studio — 3D Bouquet & Keepsake Letter Studio">
+<meta property="og:description" content="Arrange nine parametric flower species in light, ink, cyanotype, or 3D velvet, tuck a sealed letter inside, and send a single shareable link.">
+<meta property="og:image" content="./assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Flora Studio landing page with a 3D point-cloud bouquet">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@anuragdotdev">
+<title>Flora Studio — 3D Bouquet &amp; Keepsake Letter Studio</title>
+<link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;1,600&family=DM+Sans:wght@400;500&family=Playfair+Display:ital,wght@0,500;1,500&family=Special+Elite&display=swap">
+<link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <canvas id="gl3" style="display:none"></canvas>
+  <canvas id="cvAscii" style="display:none"></canvas>
+</div>
+
+<main id="landingPage" class="landing-page" style="display:none"></main>
+
+<aside id="dock" class="dock" data-ui aria-label="Studio controls">
+  <div class="dock-head">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 22V11"/><path d="M12 15c-3.2 0-5-1.8-5.4-4.6 3 .1 4.9 1.7 5.4 4.6z"/><path d="M12 13c3.2 0 5-1.8 5.4-4.6-3 .1-4.9 1.7-5.4 4.6z"/></g><g fill="currentColor"><circle cx="12" cy="6" r="2.2"/><circle cx="9.2" cy="4.4" r="1.6" opacity=".7"/><circle cx="14.8" cy="4.4" r="1.6" opacity=".7"/></g></svg>
+      <span class="brand-text">
+        <span class="brand-title">Flora Studio</span>
+        <span id="pointCount" class="brand-meta">0k pts</span>
+      </span>
+    </div>
+    <div class="head-actions">
+      <button id="btnShuffle" class="icon-btn" type="button" title="Shuffle the bouquet">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3.2c1.6 0 2.6.8 3.4 2.2l1.8 3.6c.8 1.4 1.8 2.2 3.4 2.2H17"/><path d="M3 14h3.2c1 0 1.8-.3 2.4-1M11.4 7c.6-.7 1.4-1 2.4-1H17"/><path d="M15 4l2 2-2 2M15 12l2 2-2 2"/></g></svg>
+        <span>Shuffle</span>
+      </button>
+      <button id="btnCloseDock" class="icon-btn is-square" type="button" title="Hide studio (H)" aria-label="Hide studio">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 5 7.5 10l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Studio sections">
+    <button class="tab-btn is-active" data-tab="bouquet" type="button" role="tab">Bouquet</button>
+    <button class="tab-btn" data-tab="flowers" type="button" role="tab">Flowers</button>
+    <button class="tab-btn" data-tab="cover" type="button" role="tab">Wrap</button>
+    <button class="tab-btn" data-tab="style" type="button" role="tab">Style</button>
+    <button class="tab-btn" data-tab="letter" type="button" role="tab">Letter</button>
+  </div>
+  <div id="dockBody" class="dock-body" role="tabpanel"></div>
+  <div class="dock-foot">
+    <div class="dock-cta">
+      <button id="btnDockPreview" class="dock-cta-btn" type="button" title="See exactly what the recipient will see">Preview gift</button>
+      <button id="btnDockShare" class="dock-cta-btn is-primary" type="button" title="Copy a view-only link to send">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-.8.8"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l.8-.8"/></g></svg>
+        Copy gift link
+      </button>
+    </div>
+    <div class="dock-credit">
+      <span class="dock-credit-lbl">Made by</span>
+      <a class="dock-credit-link" href="https://x.com/anuragdotdev" target="_blank" rel="noopener noreferrer" aria-label="X profile @anuragdotdev" title="x.com/anuragdotdev">
+        <svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+        </svg>
+        <span>@anuragdotdev</span>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<div id="giftNote" class="gift-note" aria-live="polite"></div>
+<div id="specimenTag" class="specimen-tag" aria-live="polite"></div>
+<div id="stageHint" class="stage-hint" aria-hidden="true"></div>
+<div id="letterStage" class="letter-stage-root" aria-live="polite"></div>
+<div id="giftBanner" class="gift-banner" style="display:none" data-ui></div>
+
+<div class="transport" data-ui role="toolbar" aria-label="View controls">
+  <button id="btnDock" class="pill-btn is-active" type="button"><span class="pill-lbl">Studio</span><kbd>H</kbd></button>
+  <span class="transport-sep" aria-hidden="true"></span>
+  <button id="btnCover" class="pill-btn is-toggle is-active" type="button" title="Show or hide the wrap"><span class="pill-lbl">Wrap</span><kbd>W</kbd></button>
+  <button id="btnTurn" class="pill-btn is-toggle is-active" type="button" title="Turntable"><span class="pill-lbl">Turn</span><kbd>A</kbd></button>
+  <button id="btnPause" class="pill-btn" type="button"><span class="pill-lbl">Pause</span><kbd>Space</kbd></button>
+  <button id="btnReset" class="pill-btn" type="button" title="Reset the view"><span class="pill-lbl">Reset</span><kbd>R</kbd></button>
+  <span class="transport-sep" aria-hidden="true"></span>
+  <button id="btnCopyPng" class="pill-btn" type="button" title="Copy a PNG of the bouquet"><span class="pill-lbl">Copy PNG</span><kbd>C</kbd></button>
+</div>
+
+<div id="toast" class="toast" aria-live="polite"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./src/vendor/three/build/three.module.js",
+    "three/addons/": "./src/vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
