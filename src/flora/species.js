@@ -402,3 +402,43 @@ function pointCenterEmitter(fr, L, P, rng, outPts, outHair) {
   };
 }
 
+export function buildSpeciesSlot(slot, layoutSlot, rng, outPts, outHair, outSamples, lod = 1) {
+  const sp = SPECIES[slot.species] || SPECIES.lily;
+  const L = sp.baseScale * (slot.scale || 1);
+  const fr = frame(layoutSlot.pos, layoutSlot.axis);
+  const palette = {
+    primary: hexToRgb(slot.primary),
+    rim: hexToRgb(slot.rim),
+    accent: hexToRgb(slot.accent),
+  };
+  const emit = (ptsTarget, hairTarget) => emitSpecies(sp.id, fr, L, palette, rng, {
+    mesh: false,
+    coarse: false,
+    petal: (o, style, ptC, hairC) => addPetal(fr, o, style, ptC, hairC, rng, ptsTarget, hairTarget, outSamples),
+    stamens: (stL, count, hasPistil, cfg) => addStamens(fr, stL, count, hasPistil, cfg, rng, ptsTarget),
+    center: pointCenterEmitter(fr, L, palette, rng, ptsTarget, hairTarget),
+  });
+
+  if (lod >= 0.99) {
+    emit(outPts, outHair);
+    return;
+  }
+  const tmpPts = [], tmpHair = [];
+  emit(tmpPts, tmpHair);
+  let accP = 0;
+  for (let i = 0; i < tmpPts.length; i += 11) {
+    accP += lod;
+    if (accP >= 1) {
+      accP -= 1;
+      for (let k = 0; k < 11; k++) outPts.push(tmpPts[i + k]);
+    }
+  }
+  let accH = 0;
+  for (let i = 0; i < tmpHair.length; i += 22) {
+    accH += lod;
+    if (accH >= 1) {
+      accH -= 1;
+      for (let k = 0; k < 22; k++) outHair.push(tmpHair[i + k]);
+    }
+  }
+}
