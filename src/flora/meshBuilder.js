@@ -286,3 +286,52 @@ function buildSlotMesh(acc, slot, lSlot, coarse, rng) {
   });
 }
 
+function addBudMesh(acc, fr, L, colBase, colTip, coarse) {
+  const su = coarse ? 6 : 12, sv = coarse ? 8 : 14;
+  const base = acc.pos.length / 3;
+  for (let i = 0; i <= su; i++) {
+    const s = i / su;
+    const baseRad = 0.18 * L * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.72)), 0.8);
+    for (let j = 0; j <= sv; j++) {
+      const th = (j / sv) * TAU;
+      const rib = Math.cos(3 * th);
+      const rad = baseRad * (1 + 0.1 * rib);
+      const p = fr.pt([rad * Math.cos(th), rad * Math.sin(th), s * L]);
+      const n = fr.dir(norm([Math.cos(th), Math.sin(th), 0.25 - s * 0.5]));
+      let c = mix3(colBase, colTip, smooth(0.08, 0.62, s));
+      if (rib < -0.65) c = mix3(c, [0.24, 0.38, 0.12], 0.45);
+      pushVert(acc, p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2]);
+    }
+  }
+  const stride = sv + 1;
+  for (let i = 0; i < su; i++) {
+    for (let j = 0; j < sv; j++) {
+      const a = base + i * stride + j, b = base + (i + 1) * stride + j;
+      const c = base + i * stride + (j + 1), d = base + (i + 1) * stride + (j + 1);
+      acc.idx.push(a, b, c, b, d, c);
+      if (coarse || i % 2 === 0 || j % 2 === 0) {
+        const ia = a * 3, ib = b * 3, ic = c * 3;
+        pushWireSeg(acc, [acc.pos[ia], acc.pos[ia + 1], acc.pos[ia + 2]], [acc.pos[ib], acc.pos[ib + 1], acc.pos[ib + 2]],
+          [acc.col[ia], acc.col[ia + 1], acc.col[ia + 2]], [acc.col[ib], acc.col[ib + 1], acc.col[ib + 2]]);
+        pushWireSeg(acc, [acc.pos[ia], acc.pos[ia + 1], acc.pos[ia + 2]], [acc.pos[ic], acc.pos[ic + 1], acc.pos[ic + 2]],
+          [acc.col[ia], acc.col[ia + 1], acc.col[ia + 2]], [acc.col[ic], acc.col[ic + 1], acc.col[ic + 2]]);
+      }
+    }
+  }
+}
+
+function addStemMesh(acc, p0, p1, p2, rad, segs = 12) {
+  const d01 = dist3(p0, p1), d12 = dist3(p1, p2);
+  const t1 = clamp(d01 / (d01 + d12), 0.45, 0.82);
+  const pts = [], radii = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const L0 = ((t - t1) * (t - 1)) / ((-t1) * (-1));
+    const L1 = (t * (t - 1)) / (t1 * (t1 - 1));
+    const L2 = (t * (t - t1)) / (1 - t1);
+    pts.push([0, 1, 2].map(q => L0 * p0[q] + L1 * p1[q] + L2 * p2[q]));
+    radii.push(rad);
+  }
+  addTubeMesh(acc, pts, radii, 6, () => [0.22, 0.46, 0.18], true);
+}
+
