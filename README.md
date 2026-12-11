@@ -234,14 +234,14 @@ The build also checks a few things and stops with an error if one fails:
 
    | Setting | Value |
    | --- | --- |
-   | Project name | `flora-studio` (must match `name` in `wrangler.toml`) |
+   | Project name | `florastudio` (must match `name` in `wrangler.toml`) |
    | Build command | `npm run build` |
    | Deploy command | `npx wrangler deploy` |
    | Root directory | *(leave empty)* |
 
 3. Select **Deploy**. Every push to `main` builds and deploys again.
 
-The site goes live at `https://flora-studio.<your-subdomain>.workers.dev`.
+The site goes live at `https://florastudio.<your-subdomain>.workers.dev`.
 
 ### Option B: Upload from your computer
 
@@ -269,7 +269,7 @@ Short links use a Cloudflare **D1** SQLite database bound as `DB` (already confi
 
    | Key | Where it goes | Used by |
    | --- | --- | --- |
-   | **Secret Key** | Worker secret `TURNSTILE_SECRET` (**Workers & Pages → flora-studio → Settings → Variables and secrets**) | The Worker, to verify tokens |
+   | **Secret Key** | Worker secret `TURNSTILE_SECRET` (**Workers & Pages → florastudio → Settings → Variables and secrets**) | The Worker, to verify tokens |
    | **Site Key** | Build variable `CF_TURNSTILE_SITE_KEY` (**Settings → Build → Variables and secrets**) | The build, which injects it into `dist/` |
 
    The site key never lives in this repository: `src/main.js` carries a placeholder and the build replaces it. Local builds keep the placeholder, skip Turnstile, and copy long links.
@@ -291,7 +291,7 @@ Web Analytics is free, uses no cookies, and doesn't fingerprint visitors. How yo
 **On the `workers.dev` address** (or any domain not on Cloudflare):
 
 1. In the dashboard, open **Analytics & Logs → Web Analytics → Add a site**.
-2. Enter your hostname, for example `flora-studio.<your-subdomain>.workers.dev`.
+2. Enter your hostname, for example `florastudio.<your-subdomain>.workers.dev`.
 3. Copy the **token** from the snippet Cloudflare shows. It's the value after `"token":`.
 4. In the Worker, open **Settings → Build → Variables and secrets** and add a build variable named `CF_WEB_ANALYTICS_TOKEN` with that token.
 5. Deploy again. The build adds the analytics script to `index.html`, and the build log says `web analytics on`.

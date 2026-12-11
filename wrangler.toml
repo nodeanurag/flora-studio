@@ -1,6 +1,6 @@
 # Cloudflare Workers configuration: static assets plus a Worker for short gift links.
 # Workers Builds runs `npm run build` and then `npx wrangler deploy`, which uploads dist/ and worker/index.js.
-name = "flora-studio"
+name = "florastudio"
 main = "worker/index.js"
 compatibility_date = "2026-12-01"
 
