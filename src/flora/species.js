@@ -80,3 +80,39 @@ function emitPeony(fr, L, P, rng, em) {
   });
 }
 
+function emitRose(fr, L, P, rng, em) {
+  const { rnd } = rng;
+  const base = rnd(0, TAU);
+  const deepCore = shiftColor(P.primary, 0.48);
+  const mid = mix3(P.primary, P.rim, 0.35);
+  const backCol = shiftColor(P.primary, 0.68);
+  const rings = [
+    { n: 4, r0: 0.03, l: 0.72, w: 0.48, phi0: 0.12, a1: 0.24, a2: -0.08, k: -0.56, pts: 740 },
+    { n: 5, r0: 0.08, l: 0.86, w: 0.52, phi0: 0.32, a1: 0.34, a2: 0.14, k: -0.40, pts: 840 },
+    { n: 6, r0: 0.14, l: 1.00, w: 0.54, phi0: 0.64, a1: 0.50, a2: 0.56, k: -0.18, pts: 920 },
+  ];
+  rings.forEach((rg, ri) => {
+    const style = {
+      hairBase: mix3(P.primary, P.rim, 0.4),
+      hairTip: P.rim,
+      hairScale: 0.6,
+      color: (u, _v, av, front) => {
+        let c = mix3(deepCore, mid, smooth(0.15, 0.85, u) * (0.45 + 0.25 * ri));
+        c = mix3(c, P.rim, Math.max(smooth(0.80, 1, u) * 0.75, smooth(0.84, 1, av) * 0.6));
+        if (!front) c = mix3(c, backCol, 0.4);
+        return c;
+      },
+    };
+    for (let i = 0; i < rg.n; i++) {
+      const az = base + ri * 0.7 + i * TAU / rg.n + rnd(-0.1, 0.1);
+      em.petal({
+        L: L * rg.l * rnd(0.94, 1.06), W: L * rg.w, az,
+        r0: rg.r0, p1: 0.52, p2: 0.42, keel: 0.015,
+        phi0: rg.phi0, a1: rg.a1, a2: rg.a2,
+        tw: 0.38 + rnd(-0.12, 0.12), bend: 0.06, k: rg.k,
+        ruf: 0.14 + 0.04 * ri, fr: 14, ph: rnd(0, TAU),
+      }, style, rg.pts, 70, em.coarse ? 5 : 12, em.coarse ? 3 : 7);
+    }
+  });
+}
+
