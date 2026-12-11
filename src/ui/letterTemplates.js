@@ -113,4 +113,26 @@ export const LETTER_TEMPLATES = [
     pad: { t: 98, r: 46, b: 104, l: 64 },
   },
   {
+    id: 'mauve-babys', name: "Mauve Bow & Baby's Breath", category: 'botanical', accentHex: '#a97e87',
+    mat: { c: '#dcc1c6', p: 'gingham', pc: '#b88f97', vig: 0.14 },
+    under: [{ k: 'script', x: 330, y: 470, w: 270, h: 330, r: 4, c: '#f6efe9', text: 'with love', ink: '#6d4c55' }],
+    paper: { x: 64, y: 80, w: 452, h: 652, edge: 'deckle', tex: 'cotton', c: '#f5ece8' },
+    stickers: [
+      { k: 'bow', x: 94, y: 104, s: 0.8, r: -16, c: '#a97e87' },
+      { k: 'babys', x: 100, y: 690, s: 1.05, r: 10 },
+    ],
+    pad: { t: 84, r: 44, b: 98, l: 52 },
+  },
+  {
+    id: 'prussian-cyanotype', name: 'Prussian Cyanotype', category: 'botanical', accentHex: '#1d5da8', defaultFooter: 'CYANOTYPE · BOTANICAL PRINT',
+    mat: { c: '#0e3b77', c2: '#0a2d5c', p: 'dots', pc: '#5d8fd0' },
+    under: [{ k: 'cyanotype', x: 328, y: 440, w: 262, h: 340, r: 5, c: '#1d4f91' }],
+    paper: { x: 56, y: 62, w: 470, h: 660, edge: 'stamp', tex: 'fine', c: '#f4f2ea' },
+    stickers: [
+      { k: 'tape', x: 122, y: 64, s: 0.8, r: -12, c: '#b9cde6' },
+      { k: 'stamp', x: 524, y: 100, s: 0.8, r: 6, c: '#1d5da8' },
+    ],
+    pad: { t: 78, r: 46, b: 62, l: 48 },
+  },
+
 ];
