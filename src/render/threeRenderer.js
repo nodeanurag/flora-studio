@@ -632,6 +632,54 @@ export class ThreeBouquetRenderer {
           this._activeObjects.push(ls);
         }
       }
+    } else if (style === 'crystal') {
+      if (gOpaque) {
+        const m = new THREE.Mesh(gOpaque, this.materials.crystal);
+        this.group.add(m);
+        this._activeObjects.push(m);
+      }
+      if (gFrost) {
+        const m = new THREE.Mesh(gFrost, this.materials.crystalFrost);
+        this.group.add(m);
+        this._activeObjects.push(m);
+      }
+      if (gGlass) {
+        const m = new THREE.Mesh(gGlass, this.materials.crystalGlass);
+        this.group.add(m);
+        this._activeObjects.push(m);
+      }
+      const wOp = makeWireGeometry(data.opaque, () => [0, 0, 0]);
+      if (wOp) {
+        const ls = new THREE.LineSegments(wOp, this.materials.leadLine);
+        this.group.add(ls);
+        this._activeObjects.push(ls);
+      }
+    } else if (style === 'wireframe') {
+      if (gOpaque) {
+        const mask = new THREE.Mesh(gOpaque, this.materials.wireMask);
+        this.group.add(mask);
+        this._activeObjects.push(mask);
+      }
+      const tintWire = (r, g, b) => [
+        Math.min(1, r * 0.45 + 0.35),
+        Math.min(1, g * 0.55 + 0.45),
+        Math.min(1, b * 0.65 + 0.55),
+      ];
+      for (const part of [data.opaque, data.frost]) {
+        const wPart = makeWireGeometry(part, tintWire);
+        if (wPart) {
+          const ls = new THREE.LineSegments(wPart, this.materials.wireLine);
+          this.group.add(ls);
+          this._activeObjects.push(ls);
+        }
+      }
+      const wGl = makeWireGeometry(data.glass, () => [0.55, 0.85, 1.0]);
+      if (wGl) {
+        const ls = new THREE.LineSegments(wGl, this.materials.wireLine);
+        this.group.add(ls);
+        this._activeObjects.push(ls);
+      }
     }
   }
+
 }
