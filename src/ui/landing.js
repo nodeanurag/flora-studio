@@ -1,0 +1,32 @@
+import { PRESETS, SPECIES_LIST, STYLES, createSpecFromPreset } from '../core/spec.js';
+import { LETTER_TEMPLATES, buildTemplateThumb, createWaxSealSvg, renderLetterSheetDOM, resolveTemplate } from './letterTemplates.js';
+import { formatVisitCount, visitCount } from '../core/visits.js';
+
+const X_LOGO_SVG = `<svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`;
+
+export const BRAND_MARK_SVG = `<svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 22V11"/><path d="M12 15c-3.2 0-5-1.8-5.4-4.6 3 .1 4.9 1.7 5.4 4.6z"/><path d="M12 13c3.2 0 5-1.8 5.4-4.6-3 .1-4.9 1.7-5.4 4.6z"/></g><g fill="currentColor"><circle cx="12" cy="6" r="2.2"/><circle cx="9.2" cy="4.4" r="1.6" opacity=".7"/><circle cx="14.8" cy="4.4" r="1.6" opacity=".7"/></g></svg>`;
+
+const STEP_ICONS = {
+  arrange: `<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 30c-6 0-9.5-3.4-10-8.6 5.6.2 9.2 3.2 10 8.6z"/><path d="M17 44h14l-3-10h-8z"/><circle cx="24" cy="14" r="5"/><circle cx="16" cy="10" r="3.5"/><circle cx="32" cy="10" r="3.5"/></g></svg>`,
+  write: `<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h22l6 6v30H10z"/><path d="M16 18h16M16 24h16M16 30h10"/><path d="M30 38l10-14 3 2-10 14-4 1z"/></g></svg>`,
+  send: `<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="12" width="36" height="26" rx="2"/><path d="M6 13l18 14 18-14"/></g><circle cx="24" cy="27" r="4.5" fill="currentColor" opacity=".85"/></svg>`,
+};
+
+const PLATE_ART = {
+  'point-line': `<div class="plate-dots" aria-hidden="true">${Array.from({ length: 34 }, (_, i) => {
+    const a = i * 2.39996, r = 8 + Math.sqrt(i) * 11;
+    return `<i style="left:${50 + Math.cos(a) * r}%;top:${50 + Math.sin(a) * r * 0.9}%;--d:${(i % 7) * 0.3}s"></i>`;
+  }).join('')}</div>`,
+  cyanotype: `<svg viewBox="0 0 180 120" class="plate-botanical-svg" aria-hidden="true"><g fill="none" stroke="rgba(232,244,255,0.85)" stroke-width="1.35" stroke-linecap="round"><path d="M90 116 C90 84 86 60 90 28"/><path d="M90 56 C74 38 52 30 36 36 C50 50 70 56 90 56 Z" fill="rgba(232,244,255,0.14)"/><path d="M90 56 C106 38 128 30 144 36 C130 50 110 56 90 56 Z" fill="rgba(232,244,255,0.14)"/><path d="M90 50 C76 24 68 14 90 8 C112 14 104 24 90 50 Z" fill="rgba(232,244,255,0.2)"/><path d="M90 80 C70 72 54 76 46 88 C62 90 78 86 90 80 Z"/><path d="M90 82 C110 74 126 78 134 90 C118 92 102 88 90 82 Z"/></g></svg>`,
+  riso: `<div class="riso-circles" aria-hidden="true"><span class="riso-a"></span><span class="riso-b"></span></div>`,
+};
+
+const SAMPLE_LETTERS = [
+  { template: 'par-avion', font: 'typewriter', ink: '#1b3145', to: 'Hello from afar,', body: 'The market had peonies again today. I thought of you and bought too many.', from: 'x, J' },
+  { template: 'starlit-midnight', font: 'calligraphy', ink: '#f4ead6', to: 'Dearest,', body: 'Every star tonight looks like one of these petals. Happy anniversary.', from: 'Yours, always' },
+  { template: 'burgundy-cherries', font: 'script', ink: '#2c1d18', to: 'My favorite person,', body: 'No big occasion. I just wanted you to have flowers that never wilt, and a note to keep.', from: 'With love, A' },
+];
+
+const THUMB_IDS = ['burgundy-cherries', 'sakura-pearl', 'white-lily-news', 'prussian-cyanotype', 'favorite-postcard', 'par-avion', 'oxblood-gingham', 'matcha-wax'];
+
+/** Renders the landing page into rootEl. The live bouquet canvas sits behind the hero. */
