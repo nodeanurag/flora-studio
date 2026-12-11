@@ -230,3 +230,36 @@ export function getCoverRecipe(coverId, wrapTintHex, wrapInnerHex, coverScale) {
   };
 }
 
+/** Evaluates sculpted Ceramic & Stepped Crystal vases from s in [0,1], az in [0,TAU]. */
+export function evalVesselPoint(vessel, s, az, waist, out) {
+  const sc = vessel.scale;
+  const yBot = -1.84, yTop = -0.30;
+  const y = yBot + (yTop - yBot) * s;
+  let r, col;
+
+  if (vessel.kind === 'ceramic-vase') {
+    const neckBlend = smooth(0.68, 0.84, s);
+    const belly = 0.29 + 0.14 * Math.sin(Math.PI * Math.pow(clamp(s / 0.80, 0, 1), 0.78));
+    const neckR = 0.30 + smooth(0.88, 1.0, s) * 0.032;
+    const baseR = belly * (1 - neckBlend) + neckR * neckBlend;
+    const fluteAmp = 0.022 * (1 - neckBlend) * smooth(0.02, 0.12, s);
+    const fluteWave = Math.cos(az * 20);
+    r = (baseR + fluteAmp * fluteWave) * sc;
+    const stoneA = mix3(vessel.baseCol, [0.88, 0.85, 0.80], 0.55);
+    const stoneB = mix3(stoneA, [0.98, 0.96, 0.92], 0.55);
+    col = mix3(stoneA, stoneB, 0.4 + 0.4 * fluteWave * (1 - neckBlend) + 0.3 * s);
+  } else {
+    // Stepped 32-flute Crystal Vase
+    const stepT = smooth(0.53, 0.59, s);
+    const baseR = 0.43 * (1 - stepT) + 0.355 * stepT;
+    const rib = Math.cos(az * 32);
+    r = (baseR + 0.009 * rib) * sc;
+    col = mix3([0.74, 0.90, 0.98], [0.97, 0.99, 1.0], smooth(0.88, 1.0, s) * 0.7 + 0.18 * Math.max(0, rib));
+  }
+
+  out[0] = waist[0] + Math.cos(az) * r;
+  out[1] = y;
+  out[2] = waist[2] + Math.sin(az) * r;
+  return col;
+}
+
