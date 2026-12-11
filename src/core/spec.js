@@ -104,3 +104,23 @@ export const RIBBONS = {
   none: { id: 'none', name: 'None' },
 };
 
+export const STYLES = {
+  'point-line': { id: 'point-line', name: 'Point-Line' },
+  'velvet-3d': { id: 'velvet-3d', name: 'Velvet 3D' },
+  pixel: { id: 'pixel', name: 'Pixel Art' },
+  ascii: { id: 'ascii', name: 'Sky ASCII' },
+  paper: { id: 'paper', name: 'Ink & Paper' },
+  pressed: { id: 'pressed', name: 'Pressed Folio' },
+  cyanotype: { id: 'cyanotype', name: 'Cyanotype' },
+  riso: { id: 'riso', name: 'Risograph' },
+  plate: { id: 'plate', name: 'Botanical Plate' },
+  wireframe: { id: 'wireframe', name: 'Wireframe' },
+  crystal: { id: 'crystal', name: 'Stained Glass' },
+};
+
+export const RISO_PALETTES = {
+  'coral-cobalt': { id: 'coral-cobalt', name: 'Coral & Cobalt', inkA: '#eb4d3d', inkB: '#1e3fa8', paper: '#f5f0e6' },
+  'emerald-scarlet': { id: 'emerald-scarlet', name: 'Rose & Emerald', inkA: '#d9264e', inkB: '#0f755d', paper: '#f7f3e8' },
+  'plum-gold': { id: 'plum-gold', name: 'Plum & Ochre', inkA: '#54206b', inkB: '#d68227', paper: '#f4efe2' },
+};
+
