@@ -67,6 +67,18 @@ body.mode-landing .env-stage-trigger {
   display: none !important;
 }
 
+/* Until main.js has picked a mode (landing, studio or gift), show no editor chrome. */
+body.is-booting #dock,
+body.is-booting .transport,
+body.is-booting #giftNote,
+body.is-booting #specimenTag,
+body.is-booting #giftBanner,
+body.is-booting .stage-hint,
+body.is-booting .photo-frame,
+body.is-booting .env-stage-trigger {
+  visibility: hidden !important;
+}
+
 #stage {
   position: fixed;
   inset: 0;

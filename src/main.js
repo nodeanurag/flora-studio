@@ -535,6 +535,8 @@ if (isGiftMode) {
   }
 }
 
+document.body.classList.remove('is-booting');
+
 window.addEventListener('resize', () => {
   syncLandingScrollFade();
   if (initialSpec.style === 'point-line') {
