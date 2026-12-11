@@ -216,4 +216,43 @@ const STICKERS = {
     <path d="M-42 -28 L0 8 L42 -28" fill="none" stroke="#a88d66" stroke-width="1.6"/>
     <path d="M-42 30 L-8 2 M42 30 L8 2" fill="none" stroke="#b49a72" stroke-width="1.2"/>
     <path d="${heartD(0, 2, 1.5)}" fill="#c01f2e"/>`,
+  butterfly: st => {
+    const c = st.c || '#d17b39';
+    return `<g transform="translate(-50 -41) scale(1.8)">
+      <path d="M28 22 C16 6,4 8,6 22 C8 30,20 29,27 25 Z" fill="${c}" stroke="#3b261b" stroke-width="1"/>
+      <path d="M28 22 C40 6,52 8,50 22 C48 30,36 29,29 25 Z" fill="${c}" stroke="#3b261b" stroke-width="1"/>
+      <path d="M27 26 C18 28,12 37,19 41 C24 43,27 34,27 27 Z" fill="${c}" opacity="0.88" stroke="#3b261b" stroke-width="0.9"/>
+      <path d="M29 26 C38 28,44 37,37 41 C32 43,29 34,29 27 Z" fill="${c}" opacity="0.88" stroke="#3b261b" stroke-width="0.9"/>
+      <circle cx="14" cy="18" r="1.6" fill="#fff" opacity="0.7"/><circle cx="42" cy="18" r="1.6" fill="#fff" opacity="0.7"/>
+      <line x1="28" y1="15" x2="28" y2="36" stroke="#2c1d18" stroke-width="2" stroke-linecap="round"/></g>`;
+  },
+  watch: () => `<g transform="translate(-45 -52) scale(1.4)">
+    <path d="M32 5 C20 -6 4 2 2 -10" fill="none" stroke="#b69148" stroke-width="1.6" stroke-dasharray="2.5 1.5"/>
+    <circle cx="32" cy="11" r="6" fill="none" stroke="#b69148" stroke-width="2.2"/>
+    <rect x="28" y="15" width="8" height="5" rx="1" fill="#b69148"/>
+    <circle cx="32" cy="44" r="22" fill="#e5d09b" stroke="#9d7933" stroke-width="3.2"/>
+    <circle cx="32" cy="44" r="17" fill="#faf4e4" stroke="#b89858" stroke-width="1"/>
+    ${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(a => { const rd = a * Math.PI / 180; return `<line x1="${r1(32 + Math.sin(rd) * 14)}" y1="${r1(44 - Math.cos(rd) * 14)}" x2="${r1(32 + Math.sin(rd) * 16)}" y2="${r1(44 - Math.cos(rd) * 16)}" stroke="#6b5530" stroke-width="1"/>`; }).join('')}
+    <path d="M32 44 L32 32 M32 44 L41 44" stroke="#3a2a1d" stroke-width="1.8" stroke-linecap="round"/></g>`,
+  fern: st => fernArt(st.c || '#5f7a4e'),
+  lily: st => lilyArt(st.c || '#fbf8f0', st.leaf || '#5d7a4e'),
+  sakura: st => sakuraArt(st.c || '#ffd8e6'),
+  babys: () => babysArt(),
+  roseSprig: st => roseSprigArt(st.c || '#c4475e'),
+  moon: st => {
+    const c = st.c || '#e6c88a';
+    return `<path d="M6 -38 A38 38 0 1 0 38 10 A29 29 0 1 1 6 -38Z" fill="${c}"/>
+      <path d="${sparkleD(30, -30, 9)}" fill="${c}"/><path d="${sparkleD(44, -6, 5)}" fill="${c}"/><path d="${sparkleD(-30, -34, 4)}" fill="${c}" opacity="0.8"/>`;
+  },
+  stamp: st => {
+    const c = st.c || '#c2313c';
+    let perf = '';
+    for (let x = -30; x <= 30; x += 10) perf += `<circle cx="${x}" cy="-37" r="4.2" fill="#fbf8f2"/><circle cx="${x}" cy="37" r="4.2" fill="#fbf8f2"/>`;
+    for (let y = -27; y <= 27; y += 9) perf += `<circle cx="-30" cy="${y}" r="4.2" fill="#fbf8f2"/><circle cx="30" cy="${y}" r="4.2" fill="#fbf8f2"/>`;
+    return `<rect x="-30" y="-37" width="60" height="74" fill="#fbf8f2"/>${perf}
+      <rect x="-23" y="-30" width="46" height="60" fill="${c}"/>
+      <g transform="translate(0 -6)">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-7" rx="4.2" ry="7" transform="rotate(${a})" fill="#fdf3ea" opacity="0.88"/>`).join('')}<circle r="3" fill="${shade(c, -0.3)}"/></g>
+      <text x="-18" y="25" font-family="Georgia,serif" font-size="10" fill="#fdf3ea">25</text>
+      <text x="18" y="25" text-anchor="end" font-family="Georgia,serif" font-size="6.5" letter-spacing="1" fill="#fdf3ea">POSTE</text>`;
+  },
 };
