@@ -3275,3 +3275,43 @@ body.mode-landing .photo-frame {
   border-color: rgba(255, 255, 255, 0.2);
 }
 
+@media (max-width: 719px) {
+  .lt-polaroid figcaption {
+  font-size: clamp(11px, 1.05vw, 15px);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.letter-card-host.has-photo {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .lt-polaroid {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 44%;
+    margin: 14px auto 0;
+    transform: rotate(-3deg);
+  }
+
+  .lt-polaroid:hover { transform: rotate(-3deg); }
+
+  .photo-frame {
+    left: 14px;
+    top: 64px;
+    width: 88px;
+    transform: rotate(-6deg);
+    animation: none;
+  }
+
+  .photo-frame:hover,
+  .photo-frame:active {
+    transform: rotate(-6deg);
+  }
+
+  .photo-frame-print figcaption { display: none; }
+}
