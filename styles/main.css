@@ -2744,3 +2744,226 @@ body.mode-gift .mini-envelope {
   height: 16px;
 }
 
+@media (max-width: 960px) {
+  .species-grid,
+  .section-head--split,
+  .medium-trio,
+  .letters-grid,
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .thumb-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .letters-visual {
+    height: clamp(380px, 80vw, 520px);
+  }
+}
+@media (max-width: 719px) {
+  .dock {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: 66px;
+    width: auto;
+    max-height: 36vh;
+    transform-origin: bottom center;
+  }
+
+  .dock.is-collapsed {
+    transform: translateY(14px) scale(0.98);
+  }
+
+  .transport {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    gap: 4px;
+    padding: 5px 7px;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .pill-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .gift-note {
+    left: 16px;
+    right: 16px;
+    bottom: 66px;
+    max-width: none;
+    text-align: center;
+  }
+
+  body.dock-open .gift-note {
+    opacity: 0;
+  }
+
+  .letter-modal {
+    left: 0;
+    top: 37vh;
+    bottom: 58px;
+    padding: 8px 12px 14px;
+    align-items: flex-start;
+    background: linear-gradient(180deg, rgba(6, 6, 10, 0) 0%, rgba(6, 6, 10, 0.56) 28px);
+  }
+
+  body.theme-paper .letter-modal {
+    background: linear-gradient(180deg, rgba(246, 241, 231, 0) 0%, rgba(246, 241, 231, 0.84) 28px);
+  }
+
+  body.theme-cyan .letter-modal {
+    background: linear-gradient(180deg, rgba(14, 59, 119, 0) 0%, rgba(14, 59, 119, 0.82) 28px);
+  }
+
+  .letter-modal-inner {
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .env-stage-trigger {
+    right: 50%;
+    transform: translateX(50%);
+    align-items: center;
+    bottom: 64px;
+  }
+
+  body.dock-open .env-stage-trigger {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .letter-card-host {
+    width: 100%;
+  }
+
+  .letter-top-actions {
+    border-radius: 14px;
+  }
+
+  .mini-envelope,
+  body.mode-gift .mini-envelope {
+    --env-w: 176px;
+  }
+
+  .landing-links {
+    display: none;
+  }
+
+  .landing-nav {
+    height: 56px;
+  }
+
+  .landing-hero {
+    align-items: flex-start;
+    min-height: 100svh;
+    padding: 72px 0 24px;
+  }
+
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-copy {
+    padding: 4px 0 18px;
+    background: linear-gradient(180deg, rgba(5, 5, 8, 0.88) 0%, rgba(5, 5, 8, 0.55) 80%, transparent 100%);
+  }
+
+  .hero-badge {
+    margin-bottom: 14px;
+    padding: 5px 12px 5px 10px;
+    font-size: 11px;
+  }
+
+  .landing-kicker {
+    margin-bottom: 10px;
+  }
+
+  .landing-h1 {
+    font-size: 2.6rem;
+    margin-bottom: 12px;
+  }
+
+  .landing-lead {
+    font-size: 14.5px;
+    line-height: 1.55;
+    margin-bottom: 18px;
+  }
+
+  .landing-btn {
+    padding: 11px 18px;
+    font-size: 13.5px;
+  }
+
+  .hero-recipes {
+    margin-top: 18px;
+    padding-top: 14px;
+  }
+
+  .preset-switcher {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scrollbar-width: none;
+  }
+
+  .preset-pill {
+    flex: none;
+  }
+
+  .landing-micro {
+    display: none;
+  }
+
+  .hero-orbit-hint {
+    left: 50%;
+    bottom: 70px;
+  }
+
+  .hero-scroll {
+    display: none;
+  }
+
+  .spec-bar {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 20px;
+  }
+
+  .herb-row {
+    grid-template-columns: 26px 14px minmax(0, 1fr) 18px;
+    gap: 10px;
+  }
+
+  .herb-latin {
+    display: none;
+  }
+
+  .thumb-strip {
+    display: flex;
+    overflow-x: auto;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .thumb-card {
+    flex: 0 0 116px;
+    scroll-snap-align: start;
+  }
+
+  .fan-card {
+    width: 56%;
+  }
+
+  .fan-envelope {
+    width: 128px;
+  }
+}
+
