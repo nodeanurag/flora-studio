@@ -344,3 +344,61 @@ export function emitSpecies(speciesId, fr, L, P, rng, emitter) {
   (SPECIES_EMITTERS[speciesId] || emitLily)(fr, L, P, rng, emitter);
 }
 
+function pointCenterEmitter(fr, L, P, rng, outPts, outHair) {
+  const { rand, rnd } = rng;
+  return (kind, arg) => {
+    if (kind === 'irisBeard') {
+      const Sfall = petalSurface(arg);
+      const beardTip = mix3(P.accent, [1, 1, 0.75], 0.45);
+      for (let b = 0; b < 105; b++) {
+        const u = 0.08 + 0.36 * rand(), v = rnd(-0.14, 0.14);
+        const Ppt = Sfall.pos(u, v), ni = Sfall.inner(u);
+        const d = norm([ni[0] + rnd(-0.3, 0.3), ni[1] + rnd(-0.3, 0.3), ni[2] + rnd(-0.2, 0.3)]);
+        const W = fr.pt(Ppt), V = fr.dir(d).map(x => x * L * rnd(0.035, 0.075)), seed = rand();
+        put(outHair, W[0], W[1], W[2], P.accent[0], P.accent[1], P.accent[2], V[0], V[1], V[2], seed, 0);
+        put(outHair, W[0], W[1], W[2], beardTip[0], beardTip[1], beardTip[2], V[0], V[1], V[2], seed, 1);
+      }
+    } else if (kind === 'dahlia') {
+      const coreCol = shiftColor(P.accent, 0.75);
+      for (let i = 0; i < 1400; i++) {
+        const r = L * 0.17 * Math.sqrt(rand()), th = rnd(0, TAU);
+        const z = 0.07 * L * Math.cos(r / (L * 0.17) * 1.3);
+        const p = fr.pt([r * Math.cos(th), r * Math.sin(th), z]);
+        const c = mix3(coreCol, P.rim, rand() * 0.65);
+        put(outPts, p[0], p[1], p[2], c[0], c[1], c[2], 0, 0, 0, rand(), 0);
+      }
+    } else if (kind === 'anemone') {
+      const darkCenter = shiftColor(P.accent, 0.55);
+      for (let i = 0; i < 1400; i++) {
+        const r = L * 0.16 * Math.sqrt(rand()), th = rnd(0, TAU);
+        const z = 0.11 * L * Math.sqrt(Math.max(0, 1 - (r / (L * 0.16)) ** 2));
+        const c = mix3(darkCenter, P.accent, rand());
+        const wp = fr.pt([r * Math.cos(th), r * Math.sin(th), z]);
+        put(outPts, wp[0], wp[1], wp[2], c[0], c[1], c[2], 0, 0, 0, rand(), 0);
+      }
+    } else if (kind === 'orchid') {
+      const cx = Math.cos(arg), cy = Math.sin(arg);
+      for (let i = 0; i < 700; i++) {
+        const s = rand(), th = rnd(0, TAU);
+        const rr = 0.065 * L * Math.sin(Math.PI * Math.pow(s, 0.65));
+        const wp = fr.pt([cx * s * 0.14 * L + rr * Math.cos(th), cy * s * 0.14 * L + rr * Math.sin(th), (0.04 + 0.09 * Math.sin(Math.PI * s)) * L]);
+        const c = mix3(P.rim, [0.98, 0.88, 0.42], smooth(0.55, 1, s) * 0.75);
+        put(outPts, wp[0], wp[1], wp[2], c[0], c[1], c[2], 0, 0, 0, rand(), 0);
+      }
+    } else if (kind === 'sunflower') {
+      const darkDisc = shiftColor(P.accent, 0.45);
+      const pollenRing = mix3(P.accent, P.primary, 0.72);
+      const N = 2600, Rdisc = 0.34 * L;
+      for (let i = 0; i < N; i++) {
+        const t = (i + 0.5) / N, r = Rdisc * Math.sqrt(t), th = i * GA, u = Math.sqrt(t);
+        const z = (0.095 * (1 - 0.85 * u * u) + 0.008 * Math.sin(u * 26)) * L;
+        const wp = fr.pt([r * Math.cos(th), r * Math.sin(th), z]);
+        let c = mix3(darkDisc, P.accent, smooth(0.15, 0.68, u));
+        if (u > 0.68) c = mix3(c, pollenRing, smooth(0.68, 0.96, u));
+        const sh = rnd(0.80, 1.20);
+        put(outPts, wp[0], wp[1], wp[2], Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+      }
+    }
+  };
+}
+
