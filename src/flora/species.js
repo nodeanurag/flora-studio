@@ -40,3 +40,43 @@ function emitLily(fr, L, P, rng, em) {
   em.stamens(L, 6, true, { filPts: 200, tipPts: 150 });
 }
 
+function emitPeony(fr, L, P, rng, em) {
+  const { rnd } = rng;
+  const base = rnd(0, TAU);
+  const mid = mix3(P.primary, P.rim, 0.52);
+  const backCol = shiftColor(P.primary, 0.72);
+  const rings = [
+    { n: 4, r0: 0.05, l: 0.72, w: 0.44, phi0: 0.16, a1: 0.24, a2: -0.06, k: -0.52, ruf: 0.20, pts: 1200 },
+    { n: 5, r0: 0.10, l: 0.85, w: 0.48, phi0: 0.36, a1: 0.34, a2: 0.14, k: -0.38, ruf: 0.22, pts: 1350 },
+    { n: 7, r0: 0.15, l: 1.00, w: 0.50, phi0: 0.64, a1: 0.50, a2: 0.45, k: -0.20, ruf: 0.23, pts: 1550 },
+  ];
+  rings.forEach((rg, ri) => {
+    const style = {
+      hairBase: mix3(P.primary, P.rim, 0.65),
+      hairTip: P.rim,
+      hairScale: 0.65,
+      color: (u, _v, av, front) => {
+        let c = mix3(P.primary, mid, smooth(0.12, 0.76, u));
+        if (ri === 0) c = mix3(c, P.accent, (1 - smooth(0, 0.45, u)) * 0.50);
+        c = mix3(c, P.rim, Math.max(smooth(0.76, 1, u) * 0.78, smooth(0.74, 1, av) * 0.52));
+        if (!front) c = mix3(c, backCol, 0.38);
+        return c;
+      },
+    };
+    for (let i = 0; i < rg.n; i++) {
+      const az = base + ri * 0.6 + i * TAU / rg.n + rnd(-0.14, 0.14);
+      em.petal({
+        L: L * rg.l * rnd(0.94, 1.05), W: L * rg.w * rnd(0.93, 1.07), az,
+        r0: rg.r0, p1: 0.56, p2: 0.46, keel: 0.02,
+        phi0: rg.phi0 + rnd(-0.04, 0.04), a1: rg.a1, a2: rg.a2,
+        tw: rnd(-0.24, 0.24), bend: rnd(-0.06, 0.06), k: rg.k, ruf: rg.ruf, fr: rnd(16, 22), ph: rnd(0, TAU),
+      }, style, rg.pts, 80, em.coarse ? 5 : 12, em.coarse ? 3 : 7);
+    }
+  });
+  em.stamens(L * 0.65, em.mesh ? 8 : 10, false, {
+    spread: [0.10, 0.22], lenScale: 0.72, filPts: 60, tipPts: 75,
+    filA: [0.98, 0.72, 0.25], filB: [1.0, 0.92, 0.45],
+    antA: [0.96, 0.76, 0.16], antB: [1.0, 0.94, 0.40], antherL: 0.04, antherR: 0.018,
+  });
+}
+
