@@ -850,6 +850,105 @@ export function mountStudio({
       return;
     }
 
+    const sEnv = makeSection('Envelope & Wax Seal');
+    addOptionGrid(sEnv, Object.values(ENVELOPE_STOCKS), {
+      spanFirst: true,
+      center: false,
+      isActive: ev => lt.envelope === ev.id,
+      onPick: ev => { lt.enabled = true; lt.envelope = ev.id; syncLetter(true); },
+    });
+    addOptionGrid(sEnv, Object.values(WAX_SEALS), {
+      spanFirst: true,
+      marginTop: '8px',
+      isActive: sl => lt.seal === sl.id,
+      onPick: sl => { lt.enabled = true; lt.seal = sl.id; syncLetter(true); },
+    });
+
+    const sealFields = el('div', 'stack');
+    sealFields.style.marginTop = '10px';
+    const inMono = el('input', 'text-input');
+    inMono.type = 'text';
+    inMono.maxLength = 6;
+    inMono.placeholder = 'e.g. A & S';
+    inMono.value = lt.monogram || '';
+    inMono.addEventListener('input', e => {
+      lt.monogram = e.target.value;
+      syncLetter(false);
+    });
+    const inCity = el('input', 'text-input');
+    inCity.type = 'text';
+    inCity.maxLength = 24;
+    inCity.placeholder = 'HAND-DELIVERED';
+    inCity.value = lt.postmarkCity || 'HAND-DELIVERED';
+    inCity.addEventListener('input', e => {
+      lt.postmarkCity = e.target.value;
+      syncLetter(false);
+    });
+    sealFields.append(
+      makeFieldLabel('Wax Seal Monogram', inMono),
+      makeFieldLabel('Postmark Location', inCity),
+    );
+    sEnv.append(sealFields);
+
+    const togRow = el('div', 'grid-2');
+    togRow.style.marginTop = '8px';
+    const bPm = el('button', `opt-btn is-center${lt.postmark ? ' is-active' : ''}`, lt.postmark ? 'Postmark: On' : 'Postmark: Off');
+    bPm.type = 'button';
+    bPm.addEventListener('click', () => { lt.postmark = !lt.postmark; syncLetter(true); });
+    const bAud = el('button', `opt-btn is-center${lt.audio ? ' is-active' : ''}`, lt.audio ? 'Unfold Chime: On' : 'Unfold Chime: Off');
+    bAud.type = 'button';
+    bAud.addEventListener('click', () => { lt.audio = !lt.audio; syncLetter(true); });
+    togRow.append(bPm, bAud);
+    sEnv.append(togRow);
+
+    const lockFields = el('div', 'stack');
+    lockFields.style.marginTop = '10px';
+    const inLockQ = el('input', 'text-input');
+    inLockQ.type = 'text';
+    inLockQ.maxLength = 70;
+    inLockQ.placeholder = 'e.g. Where did we first meet?';
+    inLockQ.value = lt.lockQuestion || '';
+    const inLockA = el('input', 'text-input');
+    inLockA.type = 'text';
+    inLockA.maxLength = 40;
+    inLockA.placeholder = lt.lockHash ? 'Answer saved (type to change)' : 'Secret answer to unlock seal...';
+    inLockQ.addEventListener('input', e => { lt.lockQuestion = e.target.value; syncLetter(false); });
+    inLockA.addEventListener('input', e => {
+      lt.lockHash = hashPasscode(e.target.value);
+      syncLetter(false);
+    });
+    lockFields.append(
+      makeFieldLabel('Secret Unlock Question (Optional)', inLockQ),
+      makeFieldLabel('Secret Answer', inLockA),
+    );
+    sEnv.append(lockFields);
+    root.append(sEnv);
+
+    const sSend = makeSection('Send Bouquet & Letter');
+    const sendStack = el('div', 'stack');
+    const bGift = el('button', 'opt-btn is-center is-active', 'Copy Shareable Gift Link');
+    bGift.type = 'button';
+    bGift.addEventListener('click', () => {
+      lt.enabled = true;
+      syncLetter(false);
+      onCopyGiftLink?.();
+    });
+    const exRow = el('div', 'grid-2');
+    const bPrev = el('button', 'opt-btn is-center', 'Preview Gift View');
+    bPrev.type = 'button';
+    bPrev.addEventListener('click', () => {
+      lt.enabled = true;
+      syncLetter(false);
+      onPreviewGift?.();
+    });
+    const bPost = el('button', 'opt-btn is-center', 'Save Poster PNG');
+    bPost.type = 'button';
+    bPost.addEventListener('click', () => onExportPoster?.());
+    exRow.append(bPrev, bPost);
+    sendStack.append(bGift, exRow);
+    sSend.append(sendStack);
+    root.append(sSend);
   }
+
   return {};
 }
