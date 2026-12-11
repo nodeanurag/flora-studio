@@ -1401,3 +1401,262 @@ body.mode-gift .mini-envelope {
   to { transform: translateY(-58%); }
 }
 
+/* Letter card: stationery art + text typed straight onto the paper */
+.lt-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  container-type: inline-size;
+  border-radius: 10px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #2a1a14;
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.58), 0 8px 18px rgba(0, 0, 0, 0.3);
+  --lt-rule: rgba(64, 42, 30, 0.18);
+  --lt-dot: rgba(64, 42, 30, 0.34);
+  --lt-hover: rgba(64, 42, 30, 0.22);
+  --lt-focus: rgba(64, 42, 30, 0.42);
+}
+
+.lt-card.is-dark-paper {
+  --lt-rule: rgba(246, 236, 214, 0.17);
+  --lt-dot: rgba(246, 236, 214, 0.34);
+  --lt-hover: rgba(246, 236, 214, 0.22);
+  --lt-focus: rgba(246, 236, 214, 0.45);
+}
+
+.lt-art,
+.lt-art > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.lt-writing {
+  --u: calc(100cqw / 600);
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  min-height: 0;
+  color: var(--lt-ink, #1f1612);
+  caret-color: var(--lt-ink, #1f1612);
+  font-family: var(--lt-font, Georgia, serif);
+  font-style: var(--lt-font-style, normal);
+  font-weight: var(--lt-font-weight, 400);
+  font-size: max(13px, calc(var(--lt-fs, 22) * var(--lt-k, 1) * var(--u)));
+  line-height: calc(var(--lt-lh, 36) / var(--lt-fs, 22));
+}
+
+.lt-header,
+.lt-to,
+.lt-body,
+.lt-from,
+.lt-footer {
+  display: block;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0 calc(5 * var(--u));
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+  transition: box-shadow 140ms ease-out, background-color 140ms ease-out;
+}
+
+.lt-header,
+.lt-footer {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.74em;
+  letter-spacing: 0.08em;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.lt-footer {
+  font-size: 0.66em;
+  opacity: 0.72;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lt-to {
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+.lt-body {
+  flex: 1 1 auto;
+  min-height: 2lh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  resize: none;
+  white-space: pre-wrap;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lt-rule) transparent;
+  background-attachment: local;
+}
+
+.lt-from {
+  font-size: 1.05em;
+  font-weight: 600;
+  text-align: right;
+}
+
+.has-postmark .lt-header,
+.has-postmark .lt-to {
+  padding-right: calc(84 * var(--u));
+}
+
+.has-postmark .lt-header {
+  padding-left: calc(84 * var(--u));
+}
+
+.rule-lines .lt-body {
+  background-image: linear-gradient(180deg, transparent calc(1lh - 1px), var(--lt-rule) calc(1lh - 1px));
+  background-size: 100% 1lh;
+}
+
+.rule-grid .lt-body {
+  background-image: radial-gradient(circle, var(--lt-dot) 1.15px, transparent 1.6px);
+  background-size: 1lh 1lh;
+  background-position: 0 0.5lh;
+}
+
+.lt-card .is-editable:hover {
+  box-shadow: inset 0 0 0 1px var(--lt-hover);
+}
+
+.lt-card .is-editable:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--lt-focus);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.lt-card.is-dark-paper .is-editable:focus {
+  background-color: rgba(0, 0, 0, 0.12);
+}
+
+.lt-card .is-editable::placeholder {
+  color: inherit;
+  opacity: 0.42;
+}
+
+/* Studio: stationery picker thumbnails */
+.lt-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lt-tpl-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 5px 5px 6px;
+  text-align: center;
+}
+
+.lt-tpl-thumb {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 160ms ease-out;
+}
+
+.lt-tpl-thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lt-tpl-btn:hover .lt-tpl-thumb {
+  transform: translateY(-2px);
+}
+
+.lt-tpl-btn.is-active .lt-tpl-thumb {
+  box-shadow: 0 0 0 2px var(--accent), 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.lt-tpl-lbl {
+  font-size: 10.5px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ink-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ink-dot-btn {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+}
+
+.ink-dot-btn.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(243, 198, 212, 0.35);
+}
+
+.ink-dot-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.ink-dot-btn:disabled::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.8);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.ink-note {
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.lt-match-btn {
+  flex: 1;
+  font-size: 11px;
+  padding: 5px 8px;
+}
+
+.lt-sidebar-area {
+  resize: vertical;
+  min-height: 76px;
+  line-height: 1.4;
+}
