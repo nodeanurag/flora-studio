@@ -417,3 +417,102 @@ export const LAYOUTS = {
   },
 };
 
+function resolveThemeColors(themeId, species, idx) {
+  const th = COLOR_THEMES[themeId] || COLOR_THEMES['garden-crimson'];
+  if (th.bySpecies && th.bySpecies[species]) return { ...th.bySpecies[species] };
+  if (th.byIndex && th.byIndex.length) return { ...th.byIndex[idx % th.byIndex.length] };
+  return { ...COLOR_THEMES['garden-crimson'].bySpecies[species] };
+}
+
+function buildSlotsForLayout(layoutId, themeId, forceSpecies = null) {
+  const layout = LAYOUTS[layoutId] || LAYOUTS.dome;
+  return layout.slots.map((s, idx) => {
+    const species = forceSpecies || s.defaultSpecies;
+    const cols = resolveThemeColors(themeId, species, idx);
+    return {
+      index: idx,
+      label: s.label,
+      species,
+      scale: s.scale,
+      primary: cols.primary,
+      rim: cols.rim,
+      accent: cols.accent,
+    };
+  });
+}
+
+export const PRESETS = [
+  {
+    id: 'mixed-360',
+    name: 'Mixed Garden 360°',
+    layout: 'dome',
+    theme: 'garden-crimson',
+    cover: 'kraft-pleat',
+    ribbon: 'satin',
+    forceSpecies: null,
+    fillers: { buds: true, babys: true, leaves: true, eucalyptus: true },
+  },
+  {
+    id: 'pink-white-lilies',
+    name: 'Pink & White Lilies',
+    layout: 'dome',
+    theme: 'pink-white',
+    cover: 'korean-fold',
+    ribbon: 'satin',
+    forceSpecies: 'lily',
+    fillers: { buds: true, babys: false, leaves: true, eucalyptus: false },
+  },
+  {
+    id: 'moonlight-cascade',
+    name: 'Moonlight Iris',
+    layout: 'cascade',
+    theme: 'moonlight',
+    cover: 'tulle-veil',
+    ribbon: 'satin',
+    forceSpecies: null,
+    fillers: { buds: true, babys: true, leaves: true, eucalyptus: true },
+  },
+  {
+    id: 'sunset-glass',
+    name: 'Sunset Vase',
+    layout: 'quintet',
+    theme: 'sunset',
+    cover: 'glass-vase',
+    ribbon: 'twine',
+    forceSpecies: null,
+    fillers: { buds: true, babys: true, leaves: true, eucalyptus: true },
+  },
+  {
+    id: 'single-lily',
+    name: 'Single Oriental Lily',
+    layout: 'single',
+    theme: 'pink-white',
+    cover: 'none',
+    ribbon: 'twine',
+    forceSpecies: 'lily',
+    fillers: { buds: true, babys: false, leaves: true, eucalyptus: false },
+  },
+  {
+    id: 'sunlit-meadow',
+    name: 'Orchid, Tulip & Sun',
+    layout: 'quintet',
+    theme: 'garden-crimson',
+    cover: 'kraft-pleat',
+    ribbon: 'twine',
+    forceSpecies: null,
+    slotSpecies: ['orchid', 'sunflower', 'tulip', 'tulip', 'orchid'],
+    fillers: { buds: true, babys: true, leaves: true, eucalyptus: true, lavender: true, fern: true },
+  },
+  {
+    id: 'seoul-frosted',
+    name: 'Seoul Frosted Fan',
+    layout: 'korean-fan',
+    theme: 'pink-white',
+    cover: 'korean-fold',
+    ribbon: 'organza',
+    forceSpecies: null,
+    slotSpecies: ['orchid', 'tulip', 'peony', 'rose', 'anemone', 'tulip', 'lily'],
+    fillers: { buds: true, babys: true, leaves: true, eucalyptus: true, lavender: true, fern: true },
+  },
+];
+
