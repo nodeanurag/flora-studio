@@ -2,9 +2,9 @@
 
 Build a 3D bouquet in your browser, write a letter to go with it, and send both as a single link.
 
-Flora Studio is a static web app. It uses plain ES modules and a vendored copy of Three.js. There is no build step, no backend, no account, and no database. Everything you make lives in the share link itself. The only outside calls are Google Fonts, an anonymous visit counter, and (once you turn it on) Cloudflare Web Analytics, all described under [Privacy](#privacy). It's set up to deploy on Cloudflare Pages.
+Flora Studio is a static web app. It uses plain ES modules and a vendored copy of Three.js. There is no build step, no backend, no account, and no database. Everything you make lives in the share link itself. The only outside calls are Google Fonts, an anonymous visit counter, and (once you turn it on) Cloudflare Web Analytics, all described under [Privacy](#privacy). It's set up to deploy on Cloudflare Workers.
 
-Built by [@anuragdotdev](https://x.com/anuragdotdev).
+Built by [@anuragdotdev](https://x.com/anuragdotdev). If you enjoy it, you can [buy me a coffee](https://buymeacoffee.com/anurag.dev).
 
 ![Flora Studio landing page](docs/screenshots/landing.jpg)
 
@@ -176,7 +176,7 @@ flora-studio/
 ├── _headers                      # Cloudflare security and cache headers (CSP hash filled in at build)
 ├── _redirects                    # /studio → /#studio
 ├── scripts/build.mjs             # Copies runtime files into dist/ and checks them (no dependencies)
-├── wrangler.toml                 # Cloudflare Pages project settings
+├── wrangler.toml                 # Cloudflare Workers settings (serves dist/)
 ├── package.json                  # npm run build / preview / deploy
 ├── docs/screenshots/             # Images used in this README (not deployed)
 ├── .github/workflows/
@@ -188,7 +188,7 @@ flora-studio/
 
 ## Deploying
 
-Flora Studio is set up for **Cloudflare Pages**. The repository has no runtime dependencies. `npm run build` runs a small Node script, `scripts/build.mjs`, that copies only the files the browser needs into `dist/`:
+Flora Studio deploys to **Cloudflare Workers** as a static-assets Worker. There is no server code. The repository has no runtime dependencies. `npm run build` runs a small Node script, `scripts/build.mjs`, that copies only the files the browser needs into `dist/`:
 
 - `index.html`, `404.html`, `robots.txt`
 - `assets/`, `src/`, `styles/`
@@ -203,77 +203,81 @@ The build also checks a few things and stops with an error if one fails:
 - The Content Security Policy hash matches that import map. The build writes the hash itself, so editing the import map never breaks the site.
 - No file is over Cloudflare's 25 MiB limit.
 
+`wrangler.toml` tells Cloudflare to serve `dist/` and to answer unknown paths with `404.html`.
+
 ### Option A: Connect your Git repository (recommended)
 
-1. Push the repository to GitHub or GitLab.
-2. In the Cloudflare dashboard, open **Workers & Pages → Create → Pages → Connect to Git** and pick the repository.
-3. Use these build settings:
+1. In the Cloudflare dashboard, open **Workers & Pages → Create → Import a repository**, and pick this GitHub repository.
+2. Use these settings:
 
    | Setting | Value |
    | --- | --- |
-   | Production branch | `main` |
-   | Framework preset | None |
+   | Project name | `flora-studio` (must match `name` in `wrangler.toml`) |
    | Build command | `npm run build` |
-   | Build output directory | `dist` |
+   | Deploy command | `npx wrangler deploy` |
    | Root directory | *(leave empty)* |
 
-4. Select **Save and Deploy**. Every push to `main` deploys to production. Pushes to other branches get their own preview URL.
+3. Select **Deploy**. Every push to `main` builds and deploys again.
 
-`wrangler.toml` sets the project name (`flora-studio`) and the output directory, so Cloudflare picks those up automatically.
+The site goes live at `https://flora-studio.<your-subdomain>.workers.dev`.
 
 ### Option B: Upload from your computer
 
 ```bash
 npx wrangler login     # once
-npm run deploy         # builds dist/ and uploads it to the flora-studio Pages project
+npm run deploy         # builds dist/ and uploads it
 ```
-
-The first `npm run deploy` creates the project if it doesn't exist.
 
 ### Preview the production build locally
 
 ```bash
-npm run preview        # builds dist/ and serves it at http://localhost:8788
+npm run preview        # builds dist/ and serves it with Cloudflare's local runtime
 ```
 
-This runs Cloudflare's local Pages server, so the response headers, the CSP, `/studio` redirect, and the 404 page behave as they will in production. On Windows, if it stops with "access violation in the runtime", install the latest [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) and try again.
+This applies the same headers, CSP, `/studio` redirect, and 404 page as production. On Windows, if it stops with "access violation in the runtime", install the latest [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) and try again.
 
 ### Turn on Cloudflare Web Analytics
 
-Web Analytics is free, uses no cookies, and doesn't fingerprint visitors.
+Web Analytics is free, uses no cookies, and doesn't fingerprint visitors. How you turn it on depends on the address you use.
 
-1. Open **Workers & Pages**, select the **flora-studio** project, and go to **Metrics**.
-2. Under **Web Analytics**, select **Enable**.
-3. Deploy again (push a commit, or run `npm run deploy`). Cloudflare adds its analytics script to the pages on that deploy.
+**On the `workers.dev` address** (or any domain not on Cloudflare):
 
-You don't need to change any code. The Content Security Policy in `_headers` already allows `static.cloudflareinsights.com` (the script) and `cloudflareinsights.com` (where it sends data). Page views, visitors, referrers, countries, devices, and Core Web Vitals then show up under **Analytics & Logs → Web Analytics**.
+1. In the dashboard, open **Analytics & Logs → Web Analytics → Add a site**.
+2. Enter your hostname, for example `flora-studio.<your-subdomain>.workers.dev`.
+3. Copy the **token** from the snippet Cloudflare shows. It's the value after `"token":`.
+4. In the Worker, open **Settings → Build → Variables and secrets** and add a build variable named `CF_WEB_ANALYTICS_TOKEN` with that token.
+5. Deploy again. The build adds the analytics script to `index.html`, and the build log says `web analytics on`.
+
+**On a custom domain that uses Cloudflare DNS:** add the site under **Web Analytics** and choose the automatic setup. Cloudflare adds the script for you, so leave `CF_WEB_ANALYTICS_TOKEN` unset to avoid counting each visit twice.
+
+Either way, no code change is needed. The Content Security Policy in `_headers` already allows `static.cloudflareinsights.com` (the script) and `cloudflareinsights.com` (where it sends data). Page views, visitors, referrers, countries, devices, and Core Web Vitals show up under **Web Analytics**.
 
 The landing page's visit badge is separate from this. It reads its own counter (see [Privacy](#privacy)).
 
 ### Custom domain
 
-In the Pages project, open **Custom domains → Set up a custom domain** and follow the steps. If the domain's DNS is on Cloudflare, the record and the HTTPS certificate are set up for you.
+In the Worker, open **Settings → Domains & Routes → Add → Custom domain**. The domain's DNS must be on Cloudflare. The record and the HTTPS certificate are then set up for you.
 
 ### What's configured for production
 
 | File | Purpose |
 | --- | --- |
-| `_headers` | Content Security Policy, HSTS, `nosniff`, clickjacking protection, referrer and permissions policies. Caches Three.js for 7 days and images for 1 day. Code and HTML revalidate on every visit, since their file names don't change between releases. Preview deployments get `noindex`. |
+| `_headers` | Content Security Policy, HSTS, `nosniff`, clickjacking protection, referrer and permissions policies. Caches Three.js for 7 days and images for 1 day. Code and HTML revalidate on every visit, since their file names don't change between releases. |
 | `_redirects` | Sends `/studio` to `/#studio`. |
-| `404.html` | Styled "page not found" page. It also stops unknown paths from loading the app with broken relative links. |
+| `404.html` | Styled "page not found" page, served for unknown paths. |
 | `robots.txt` | Allows search engines. |
-| `wrangler.toml` | Pages project name and output directory. |
+| `wrangler.toml` | Worker name, the `dist/` assets folder, and 404 handling. |
 
 If you add another outside service (fonts, an API, an embed), add its domain to the `Content-Security-Policy` line in `_headers`. Otherwise the browser will block it.
 
 ### Before you go live
 
-- **Preview image URL.** Social sites need a full URL for the preview image. After the first deploy, change `og:image` in `index.html` from `./assets/og-image.jpg` to your real address, for example `https://flora-studio.pages.dev/assets/og-image.jpg` or your custom domain. You can also add `<meta property="og:url" content="https://your-domain/">`.
+- **Preview image URL.** Social sites need a full URL for the preview image. After the first deploy, change `og:image` in `index.html` from `./assets/og-image.jpg` to your real address, for example `https://flora-studio.<your-subdomain>.workers.dev/assets/og-image.jpg` or your custom domain. You can also add `<meta property="og:url" content="https://your-domain/">`.
 - **Visit counter.** The counter uses the namespace `flora-studio-anuragdotdev` and the key `visits`, set at the top of `src/core/visits.js`. It is created on the first real visit. If you fork the project, change the namespace so your visits don't add to someone else's count.
 
 ### Other hosts
 
-Netlify reads the same `_headers` and `_redirects` files. Use `npm run build` as the build command and `dist` as the publish directory. Any other static host works too: upload the contents of `dist/`, then set up the headers in that host's own format.
+Cloudflare Pages and Netlify read the same `_headers` and `_redirects` files. Use `npm run build` as the build command and `dist` as the output directory. Any other static host works too: upload the contents of `dist/`, then set up the headers in that host's own format.
 
 There is also a GitHub Pages workflow in `.github/workflows/deploy-pages.yml`. It only runs when you start it from the **Actions** tab, so it won't run on every push alongside Cloudflare.
 
