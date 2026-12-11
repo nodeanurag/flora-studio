@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><path id="k" d="M60 10c4 26 12 34 40 40-28 6-36 14-40 40-4-26-12-34-40-40 28-6 36-14 40-40z" transform="translate(-6 4)"/><path id="k2" d="M96 74c2 9 5 12 14 14-9 2-12 5-14 14-2-9-5-12-14-14 9-2 12-5 14-14z"/></defs>
+<use href="#k" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/><use href="#k2" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+<use href="#k" fill="#ffd95e" stroke="#a5780c" stroke-width="2.2" stroke-linejoin="round"/><use href="#k2" fill="#ffc2d6" stroke="#a5426a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M48 40c2-6 4-10 6-14" fill="none" stroke="#fff6cc" stroke-width="3" stroke-linecap="round"/></svg>
