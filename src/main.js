@@ -535,3 +535,47 @@ if (isGiftMode) {
   }
 }
 
+window.addEventListener('resize', () => {
+  syncLandingScrollFade();
+  if (initialSpec.style === 'point-line') {
+    const nextLod = currentLod();
+    if (nextLod !== activeLod) syncScene(initialSpec);
+    else pointRenderer?.resize();
+  } else {
+    threeRenderer?.resize();
+    if (initialSpec.style === 'ascii') asciiRenderer?.resize();
+  }
+});
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!viewport.state.paused) t += dt;
+  const view = viewport.step(dt, t);
+
+  const narrow = window.innerWidth < 720;
+  const letterOpen = document.body.classList.contains('letter-open');
+  const dockOpenDesktop = !isGiftMode && !previewGift && !isLanding && !letterOpen && !narrow && document.body.classList.contains('dock-open');
+
+  let xOffTarget = 0;
+  let yOffTarget = 0;
+  if (isLanding) {
+    xOffTarget = narrow ? 0 : 0.34;
+    yOffTarget = narrow ? -0.46 : 0;
+  } else if (letterOpen) {
+    xOffTarget = narrow ? 0 : -0.48;
+    yOffTarget = narrow ? 0.50 : 0;
+  } else if (dockOpenDesktop) {
+    xOffTarget = 312 / Math.max(720, window.innerWidth);
+  }
+
+  xOff += (xOffTarget - xOff) * 0.14;
+  yOff += (yOffTarget - yOff) * 0.14;
+  view.xOff = xOff;
+  view.yOff = yOff;
+
+  renderCurrentRenderer(view);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
