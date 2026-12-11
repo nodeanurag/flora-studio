@@ -141,4 +141,72 @@ export class PointLineRenderer {
     }
   }
 
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = this.cv.clientWidth || window.innerWidth;
+    const h = this.cv.clientHeight || window.innerHeight;
+    this.cv.width = Math.max(1, Math.round(w * dpr));
+    this.cv.height = Math.max(1, Math.round(h * dpr));
+    this.gl.viewport(0, 0, this.cv.width, this.cv.height);
+  }
+
+  render(t, view, spec) {
+    const gl = this.gl;
+    const layout = LAYOUTS[spec.layout] || LAYOUTS.dome;
+    const cy = Math.cos(view.ay), sy = Math.sin(view.ay);
+    const cx = Math.cos(view.ax), sx = Math.sin(view.ax);
+    const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+    const asp = this.cv.width / this.cv.height;
+    const fx = spec.fx || { pointScale: 1, hairAmp: 1, connAlpha: 0.15, flowSpeed: 1 };
+
+    gl.useProgram(this.prog);
+    gl.depthMask(true);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+
+    const [divY, divX] = layout.fovDiv;
+    gl.uniformMatrix3fv(this.U.uR, false, R);
+    gl.uniform1f(this.U.uT, t * fx.flowSpeed);
+    gl.uniform1f(this.U.uXOff, view.xOff || 0);
+    gl.uniform1f(this.U.uYOff, layout.yOffset);
+    gl.uniform1f(this.U.uYShift, view.yOff || 0);
+    gl.uniform1f(this.U.uAsp, asp);
+    gl.uniform1f(this.U.uF, Math.min(6 / divY, 6 * asp / divX) * view.zoom);
+    gl.uniform1f(this.U.uPs, Math.max(1.8, Math.min(this.cv.height, this.cv.width * 1.2) / 900 * 2.8) * Math.pow(view.zoom, 0.65) * fx.pointScale);
+    gl.uniform1f(this.U.uHair, (1.0 + 0.45 * Math.sin(t * 0.55)) * fx.hairAmp);
+
+    // Pass 1: Opaque point surfaces
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.uniform1f(this.U.uAlpha, 1);
+    gl.uniform1f(this.U.uBias, 0);
+
+    const drawPts = entry => { if (entry) { this._bind(entry); gl.drawArrays(gl.POINTS, 0, entry.n); } };
+    for (const s of this.gpu.slots) drawPts(s?.pts);
+    drawPts(this.gpu.stems?.pts);
+    drawPts(this.gpu.fillers?.pts);
+    drawPts(this.gpu.ribbon?.pts);
+    drawPts(this.gpu.wrap?.pts);
+
+    // Pass 2: Constellation echo lines
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    if (this.gpu.conn && fx.connAlpha > 0.005) {
+      gl.uniform1f(this.U.uAlpha, fx.connAlpha);
+      this._bind(this.gpu.conn);
+      gl.drawArrays(gl.LINES, 0, this.gpu.conn.n);
+    }
+
+    // Pass 3: Animated edge filaments
+    gl.uniform1f(this.U.uAlpha, 0.7);
+    gl.uniform1f(this.U.uBias, 0.004);
+    const drawHair = entry => { if (entry) { this._bind(entry); gl.drawArrays(gl.LINES, 0, entry.n); } };
+    for (const s of this.gpu.slots) drawHair(s?.hair);
+    drawHair(this.gpu.fillers?.hair);
+    drawHair(this.gpu.ribbon?.hair);
+    drawHair(this.gpu.wrap?.hair);
+  }
 }
