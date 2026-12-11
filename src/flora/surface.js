@@ -73,3 +73,73 @@ export function petalSurface(o) {
   return { pos, posInto, width, innerInto, inner: u => innerInto(u, [0, 0, 0]) };
 }
 
+export function addPetal(fr, o, style, nPts, nHair, rng, outPts, outHair, outSamples) {
+  const { rand, rnd } = rng;
+  const S = petalSurface(o);
+  const spots = [];
+  if (style.spots && style.spots.n > 0) {
+    for (let i = 0; i < style.spots.n; i++) {
+      spots.push([0.07 + 0.62 * Math.pow(rand(), 1.2), rnd(-0.78, 0.78), rnd(0.005, 0.013) * o.L]);
+    }
+  }
+  const step = style.sampleStep || 18;
+  const P = [0, 0, 0], Pu = [0, 0, 0], Pv = [0, 0, 0], ni = [0, 0, 0];
+  const { X, Y, Z, center } = fr;
+
+  for (let i = 0; i < nPts; i++) {
+    const u = Math.pow(rand(), 0.85);
+    const v = rnd(-1, 1);
+    const av = Math.abs(v);
+    const e = 0.004;
+    S.posInto(u, v, P);
+    S.posInto(u + e, v, Pu);
+    S.posInto(u, v + e, Pv);
+    const ux = Pu[0] - P[0], uy = Pu[1] - P[1], uz = Pu[2] - P[2];
+    const vx = Pv[0] - P[0], vy = Pv[1] - P[1], vz = Pv[2] - P[2];
+    let nlx = uy * vz - uz * vy;
+    let nly = uz * vx - ux * vz;
+    let nlz = ux * vy - uy * vx;
+    const nlLen = Math.hypot(nlx, nly, nlz) || 1;
+    nlx /= nlLen; nly /= nlLen; nlz /= nlLen;
+
+    S.innerInto(u, ni);
+    if (nlx * ni[0] + nly * ni[1] + nlz * ni[2] < 0) {
+      nlx = -nlx; nly = -nly; nlz = -nlz;
+    }
+    const front = nlz > 0;
+    if (!front) {
+      nlx = -nlx; nly = -nly; nlz = -nlz;
+    }
+
+    const nx = X[0] * nlx + Y[0] * nly + Z[0] * nlz;
+    const ny = X[1] * nlx + Y[1] * nly + Z[1] * nlz;
+    const nz = X[2] * nlx + Y[2] * nly + Z[2] * nlz;
+
+    const wx = center[0] + X[0] * P[0] + Y[0] * P[1] + Z[0] * P[2];
+    const wy = center[1] + X[1] * P[0] + Y[1] * P[1] + Z[1] * P[2];
+    const wz = center[2] + X[2] * P[0] + Y[2] * P[1] + Z[2] * P[2];
+
+    let c = style.color(u, v, av, front, rand);
+    if (spots.length && front) {
+      const w = S.width(u);
+      for (let s = 0; s < spots.length; s++) {
+        const sp = spots[s];
+        const du = (u - sp[0]) * o.L;
+        const dv = (v - sp[1]) * w;
+        if (du * du * 0.5 + dv * dv < sp[2] * sp[2]) {
+          c = mix3(c, style.spots.col, style.spots.amt);
+          break;
+        }
+      }
+    }
+
+    const diff = lightAt(nx, ny, nz);
+    let sh = (0.40 + 0.74 * diff) * (0.58 + 0.42 * smooth(0, 0.28, u)) * rnd(0.85, 1.13);
+    if (rand() < 0.04) sh *= 1.48;
+    const r = Math.min(1, c[0] * sh);
+    const g = Math.min(1, c[1] * sh);
+    const b = Math.min(1, c[2] * sh);
+    put(outPts, wx, wy, wz, r, g, b, 0, 0, 0, rand(), 0);
+    if (outSamples && i % step === 0) outSamples.push([wx, wy, wz]);
+  }
+}
