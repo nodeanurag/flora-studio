@@ -726,15 +726,11 @@ export async function exportKeepsakePosterPng(bouquetCanvas, spec, onToast) {
   ctx.strokeStyle = isLightStage ? 'rgba(47,37,32,0.16)' : 'rgba(255,255,255,0.12)';
   ctx.strokeRect(bx, by, bw, bh);
 
-  const uniqueLatin = [...new Set(spec.slots.map(sl => SPECIES[sl.species]?.latin).filter(Boolean))];
   ctx.fillStyle = textCol;
   ctx.globalAlpha = 0.72;
   ctx.font = 'italic 500 17px Georgia, serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`Flora Studio Keepsake  ·  ${uniqueLatin.slice(0, 4).join(' · ')}`, 60, 956);
-  ctx.textAlign = 'right';
-  ctx.font = '12px ui-monospace, monospace';
-  ctx.fillText(tpl.name.toUpperCase(), 1540, 954);
+  ctx.fillText('Flora Studio Keepsake', 60, 956);
   ctx.globalAlpha = 1;
 
   try {

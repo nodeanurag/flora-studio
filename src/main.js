@@ -491,15 +491,50 @@ function syncPhotoFrame() {
   photoFrameEl.replaceChildren(buildPolaroid(lt.photo, lt.photoCaption, 'photo-frame-print'));
 }
 
-function mountGiftTransport() {
-  const tr = document.querySelector('.transport');
-  if (!tr) return;
-  tr.replaceChildren();
+let giftCornerEl = null;
+
+function syncGiftSidebar() {
+  const bTurn = document.getElementById('btnGiftTurn');
+  if (bTurn) bTurn.classList.toggle('is-active', viewport.state.autoSpin);
+  const bPause = document.getElementById('btnGiftPause');
+  if (bPause) {
+    const p = viewport.state.paused;
+    bPause.classList.toggle('is-active', p);
+    const lbl = bPause.querySelector('.pill-lbl');
+    if (lbl) lbl.textContent = p ? 'Play' : 'Pause';
+  }
+}
+
+function unmountGiftSidebar() {
+  giftCornerEl?.remove();
+  giftCornerEl = null;
+}
+
+function mountGiftSidebar() {
+  unmountGiftSidebar();
+  const wrap = document.createElement('div');
+  wrap.className = 'gift-corner';
+  wrap.setAttribute('data-ui', '');
+
+  const toggle = document.createElement('button');
+  toggle.id = 'btnGiftMenu';
+  toggle.type = 'button';
+  toggle.className = 'gift-menu-btn';
+  toggle.setAttribute('aria-label', 'Bouquet controls');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.title = 'Controls';
+  toggle.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+  const panel = document.createElement('div');
+  panel.className = 'gift-sidebar';
+  panel.setAttribute('role', 'region');
+  panel.setAttribute('aria-label', 'Bouquet controls');
+
   const mk = (id, text, cls, fn, key = '') => {
     const b = document.createElement('button');
     b.id = id;
     b.type = 'button';
-    b.className = `pill-btn${cls ? ` ${cls}` : ''}`;
+    b.className = `pill-btn gift-side-btn${cls ? ` ${cls}` : ''}`;
     const lbl = document.createElement('span');
     lbl.className = 'pill-lbl';
     lbl.textContent = text;
@@ -512,39 +547,47 @@ function mountGiftTransport() {
     b.addEventListener('click', fn);
     return b;
   };
-  const sep = () => {
-    const s = document.createElement('span');
-    s.className = 'transport-sep';
-    s.setAttribute('aria-hidden', 'true');
-    return s;
+
+  panel.append(
+    mk('btnGiftTurn', 'Turn', `is-toggle${viewport.state.autoSpin ? ' is-active' : ''}`, toggleGiftTurn, 'A'),
+    mk('btnGiftPause', viewport.state.paused ? 'Play' : 'Pause', viewport.state.paused ? 'is-active' : '', toggleGiftPause, 'Space'),
+    mk('btnGiftReset', 'Reset', '', () => viewport.reset(), 'R'),
+    mk('btnGiftPng', 'Copy PNG', '', copyPng, 'C'),
+  );
+
+  const setOpen = open => {
+    wrap.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
   };
-  const narrow = window.innerWidth < 720;
-  const nodes = [];
-  if (hasAttachedLetter(initialSpec)) {
-    nodes.push(mk('btnGiftEnv', narrow ? 'Letter' : 'Open letter', 'is-primary', () => letterOverlay?.open(false)), sep());
-  }
-  const bTurn = mk('btnGiftTurn', 'Turn', `is-toggle${viewport.state.autoSpin ? ' is-active' : ''}`, toggleGiftTurn, 'A');
-  const bPause = mk('btnGiftPause', 'Pause', '', toggleGiftPause, 'Space');
-  const bReset = mk('btnGiftReset', 'Reset', '', () => viewport.reset(), 'R');
-  const bPng = mk('btnGiftPng', narrow ? 'PNG' : 'Save PNG', '', downloadPng);
-  const bPoster = mk('btnGiftPoster', 'Poster', '', exportPoster);
-  nodes.push(bTurn, bPause, bReset, sep(), bPng);
-  if (hasAttachedLetter(initialSpec)) nodes.push(bPoster);
-  tr.append(...nodes);
+  toggle.addEventListener('click', e => {
+    e.stopPropagation();
+    setOpen(!wrap.classList.contains('is-open'));
+  });
+  document.addEventListener('pointerdown', e => {
+    if (giftCornerEl === wrap && wrap.classList.contains('is-open') && !wrap.contains(e.target)) {
+      setOpen(false);
+    }
+  });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && giftCornerEl === wrap && wrap.classList.contains('is-open')) {
+      setOpen(false);
+    }
+  });
+
+  wrap.append(toggle, panel);
+  document.body.append(wrap);
+  giftCornerEl = wrap;
+  syncGiftSidebar();
 }
 
 function toggleGiftTurn() {
-  const on = viewport.toggleAutoSpin();
-  document.getElementById('btnGiftTurn')?.classList.toggle('is-active', on);
+  viewport.toggleAutoSpin();
+  syncGiftSidebar();
 }
 
 function toggleGiftPause() {
-  const p = viewport.togglePaused();
-  const b = document.getElementById('btnGiftPause');
-  if (!b) return;
-  b.classList.toggle('is-active', p);
-  const lbl = b.querySelector('.pill-lbl');
-  if (lbl) lbl.textContent = p ? 'Play' : 'Pause';
+  viewport.togglePaused();
+  syncGiftSidebar();
 }
 
 let stageHintTimer = 0;
@@ -623,7 +666,8 @@ if (isGiftMode) {
   landingEl?.remove();
   document.body.classList.add('mode-gift', 'dock-hidden');
   document.getElementById('dock')?.remove();
-  mountGiftTransport();
+  document.querySelector('.transport')?.remove();
+  mountGiftSidebar();
   syncPhotoFrame();
   window.addEventListener('keydown', e => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -635,6 +679,8 @@ if (isGiftMode) {
       viewport.reset();
     } else if (k === 'a') {
       toggleGiftTurn();
+    } else if (k === 'c' && !e.ctrlKey && !e.metaKey) {
+      copyPng();
     }
   });
   showStageHint();
@@ -648,9 +694,10 @@ if (isGiftMode) {
       window.scrollTo(0, 0);
     }
     previewGift = true;
-    document.body.classList.add('mode-gift');
+    document.body.classList.add('mode-gift', 'is-preview');
     letterOverlay?.close();
     mountLetterOverlay(true);
+    mountGiftSidebar();
     giftBannerEl.replaceChildren();
     const msg = document.createElement('span');
     msg.className = 'gift-banner-msg';
@@ -667,7 +714,8 @@ if (isGiftMode) {
     ex.addEventListener('click', () => {
       previewGift = false;
       letterOverlay?.close();
-      document.body.classList.remove('mode-gift', 'letter-open');
+      unmountGiftSidebar();
+      document.body.classList.remove('mode-gift', 'is-preview', 'letter-open');
       giftBannerEl.style.display = 'none';
       closePhotoLightbox();
       syncPhotoFrame();

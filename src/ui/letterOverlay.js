@@ -78,6 +78,7 @@ export function createLetterOverlay({ rootEl, spec, isGiftMode, onLetterMutate, 
 
   const modal = document.createElement('div');
   modal.className = 'letter-modal';
+  modal.tabIndex = -1;
   modal.setAttribute('data-ui', '');
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-label', 'Keepsake letter');
@@ -220,34 +221,40 @@ export function createLetterOverlay({ rootEl, spec, isGiftMode, onLetterMutate, 
     const inner = document.createElement('div');
     inner.className = 'letter-modal-inner';
 
-    const topBar = document.createElement('div');
-    topBar.className = 'letter-top-actions';
-    const titleSpan = document.createElement('span');
-    titleSpan.className = 'letter-bar-meta';
-    titleSpan.textContent = readOnly ? tpl.name : `Writing on ${tpl.name}`;
-
-    const btnGroup = document.createElement('div');
-    btnGroup.className = 'letter-bar-btns';
-    const mkBtn = (label, cls, fn) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = `pill-btn${cls ? ` ${cls}` : ''}`;
-      b.textContent = label;
-      b.addEventListener('click', fn);
-      btnGroup.append(b);
-      return b;
-    };
+    const floatBar = document.createElement('div');
+    floatBar.className = 'letter-float-actions';
 
     if (!isGiftMode) {
-      mkBtn(readOnly ? 'Edit on page' : 'Preview', '', () => {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'pill-btn letter-edit-btn';
+      editBtn.textContent = readOnly ? 'Edit on page' : 'Preview';
+      editBtn.addEventListener('click', () => {
         isComposer = !isComposer;
         renderModal(false);
       });
+      floatBar.append(editBtn);
     }
-    if (onExportPoster) mkBtn('Save poster', '', onExportPoster);
-    const closeBtn = mkBtn(isGiftMode ? 'Close letter' : 'Done', 'is-active', close);
 
-    topBar.append(titleSpan, btnGroup);
+    if (onExportPoster) {
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'letter-icon-btn';
+      dlBtn.setAttribute('aria-label', 'Save poster');
+      dlBtn.title = 'Save poster';
+      dlBtn.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9.5m0 0-3.5-3.5M10 12.5l3.5-3.5M4 14.5v1.2A1.3 1.3 0 0 0 5.3 17h9.4a1.3 1.3 0 0 0 1.3-1.3v-1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      dlBtn.addEventListener('click', onExportPoster);
+      floatBar.append(dlBtn);
+    }
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'letter-icon-btn is-close';
+    closeBtn.setAttribute('aria-label', isGiftMode ? 'Close letter' : 'Done');
+    closeBtn.title = isGiftMode ? 'Close letter' : 'Done';
+    closeBtn.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    closeBtn.addEventListener('click', close);
+    floatBar.append(closeBtn);
 
     const stage = document.createElement('div');
     stage.className = 'letter-stage';
@@ -263,7 +270,7 @@ export function createLetterOverlay({ rootEl, spec, isGiftMode, onLetterMutate, 
       },
     });
     stage.append(cardHost);
-    inner.append(topBar, stage);
+    inner.append(floatBar, stage);
     modal.append(inner);
 
     if (playUnbox && !reducedMotion()) {
@@ -293,7 +300,7 @@ export function createLetterOverlay({ rootEl, spec, isGiftMode, onLetterMutate, 
       inner.classList.add('is-entering');
     }
 
-    if (readOnly) closeBtn.focus({ preventScroll: true });
+    if (readOnly) modal.focus({ preventScroll: true });
     else if (!lt.body) setTimeout(() => modal.querySelector('.lt-body')?.focus({ preventScroll: true }), 60);
   }
 
