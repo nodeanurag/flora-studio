@@ -130,5 +130,53 @@ export function mountLandingPage({ rootEl, spec, onSelectPreset, onEnterStudio, 
       </div>
     </section>
 
+    <section id="landing-mediums" class="landing-band landing-band--obsidian">
+      <div class="landing-wrap">
+        <div class="section-head section-head--split">
+          <div>
+            <span class="landing-kicker">One bouquet, ${styleCount} styles</span>
+            <h2 class="landing-h2">Same flowers. A different medium every time.</h2>
+          </div>
+          <p class="landing-copy">Switch between glowing light, velvet petals, cyanotype prints and risograph ink. Your arrangement and colours stay exactly where you left them.</p>
+        </div>
+        <div class="medium-trio">
+          <article class="medium-card">
+            <div class="medium-plate plate--pointline">${PLATE_ART['point-line']}<span class="plate-code">Light &middot; points + filaments</span></div>
+            <div class="medium-body">
+              <h3>Point-line &amp; velvet</h3>
+              <p>Thousands of glowing points with fine edge filaments, or solid petals with a soft velvet sheen.</p>
+              <div class="medium-links">
+                <button type="button" class="text-action" data-enter-style="point-line">Point-line &rarr;</button>
+                <button type="button" class="text-action" data-enter-style="velvet-3d">Velvet 3D &rarr;</button>
+              </div>
+            </div>
+          </article>
+          <article class="medium-card">
+            <div class="medium-plate plate--cyanotype">${PLATE_ART.cyanotype}<span class="plate-code plate-code--light">Lilium orientalis &middot; plate IV</span></div>
+            <div class="medium-body">
+              <h3>Cyanotype &amp; pressed</h3>
+              <p>Prussian-blue sun prints and pressed herbarium specimens on cotton rag paper.</p>
+              <div class="medium-links">
+                <button type="button" class="text-action" data-enter-style="cyanotype">Cyanotype &rarr;</button>
+                <button type="button" class="text-action" data-enter-style="pressed">Pressed folio &rarr;</button>
+              </div>
+            </div>
+          </article>
+          <article class="medium-card">
+            <div class="medium-plate plate--riso">${PLATE_ART.riso}<span class="plate-code plate-code--dark">Spot ink &middot; coral / cobalt</span></div>
+            <div class="medium-body">
+              <h3>Risograph &amp; ASCII</h3>
+              <p>Two-colour halftone prints with a little misregistration, or a drifting sky made of type.</p>
+              <div class="medium-links">
+                <button type="button" class="text-action" data-enter-style="riso">Risograph &rarr;</button>
+                <button type="button" class="text-action" data-enter-style="ascii">Sky ASCII &rarr;</button>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div class="style-chips" role="list" aria-label="All styles"></div>
+      </div>
+    </section>
+
   `;
 }
