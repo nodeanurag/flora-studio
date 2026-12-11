@@ -363,3 +363,42 @@ export function addStem3(p0, p1, p2, rad, nPts, rng, outPts, outSamples) {
   }
 }
 
+export function addLavender(fr, L, rng, outPts, outHair, outSamples) {
+  const { rand, rnd } = rng;
+  const stemCols = [[0.24, 0.40, 0.22], [0.38, 0.56, 0.36]];
+  const tipCols = [[0.44, 0.30, 0.72], [0.74, 0.62, 0.94]];
+  for (let i = 0; i < 420; i++) {
+    const t = rand(), th = rnd(0, TAU), r = 0.009 * L;
+    const wp = fr.pt([r * Math.cos(th), r * Math.sin(th), t * L * 0.96]);
+    const c = mix3(stemCols[0], stemCols[1], t);
+    const sh = rnd(0.82, 1.15);
+    put(outPts, wp[0], wp[1], wp[2], c[0] * sh, c[1] * sh, c[2] * sh, 0, 0, 0, rand(), 0);
+  }
+  const whorls = 9;
+  for (let w = 0; w < whorls; w++) {
+    const wt = 0.46 + 0.50 * (w / (whorls - 1));
+    const zBase = wt * L;
+    const fRad = 0.044 * L * (1.15 - 0.55 * (w / whorls));
+    const nBuds = 7;
+    for (let b = 0; b < nBuds; b++) {
+      const az = (w * 0.7 + b * TAU / nBuds) + rnd(-0.18, 0.18);
+      const bx = Math.cos(az) * fRad, by = Math.sin(az) * fRad;
+      for (let p = 0; p < 22; p++) {
+        const s = rand(), th = rnd(0, TAU), rr = 0.017 * L * Math.sin(Math.PI * s);
+        const wp = fr.pt([bx + rr * Math.cos(th), by + rr * Math.sin(th), zBase + s * 0.055 * L]);
+        const c = mix3(tipCols[0], tipCols[1], (w / whorls) * 0.5 + s * 0.5);
+        const sh = rnd(0.84, 1.20);
+        put(outPts, wp[0], wp[1], wp[2], Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+        if (outSamples && p === 0 && b % 2 === 0) outSamples.push(wp);
+      }
+      if (b % 2 === 0 && outHair) {
+        const seed = rand();
+        const wp = fr.pt([bx, by, zBase + 0.03 * L]);
+        const d = fr.dir(norm([Math.cos(az), Math.sin(az), 0.7]));
+        put(outHair, wp[0], wp[1], wp[2], tipCols[1][0], tipCols[1][1], tipCols[1][2], d[0] * 0.03 * L, d[1] * 0.03 * L, d[2] * 0.03 * L, seed, 0);
+        put(outHair, wp[0], wp[1], wp[2], 0.96, 0.92, 1.0, d[0] * 0.03 * L, d[1] * 0.03 * L, d[2] * 0.03 * L, seed, 1);
+      }
+    }
+  }
+}
+
