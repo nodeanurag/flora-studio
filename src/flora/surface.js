@@ -290,3 +290,56 @@ export function addEucalyptus(p0, ctrl, p2, rng, outPts, outHair, outSamples) {
   }
 }
 
+export function addBabysBreath(fr, L, rng, outPts, outHair, outSamples) {
+  const { rand, rnd } = rng;
+  const tips = [
+    [0, 0, L], [0.28 * L, 0.18 * L, 0.84 * L], [-0.26 * L, 0.20 * L, 0.78 * L],
+    [0.14 * L, -0.26 * L, 0.72 * L], [-0.18 * L, -0.20 * L, 0.62 * L],
+  ];
+  tips.forEach(tip => {
+    const ctrl = [tip[0] * 0.4, tip[1] * 0.4, tip[2] * 0.55];
+    for (let i = 0; i < 200; i++) {
+      const t = rand(), m = 1 - t, th = rnd(0, TAU), r = 0.006 * L;
+      const lp = [
+        2 * m * t * ctrl[0] + t * t * tip[0] + r * Math.cos(th),
+        2 * m * t * ctrl[1] + t * t * tip[1] + r * Math.sin(th),
+        2 * m * t * ctrl[2] + t * t * tip[2],
+      ];
+      const wp = fr.pt(lp), sh = rnd(0.8, 1.15);
+      put(outPts, wp[0], wp[1], wp[2], 0.26 * sh, 0.46 * sh, 0.22 * sh, 0, 0, 0, rand(), 0);
+    }
+    const worldTip = fr.pt(tip);
+    const dir = fr.dir(norm([tip[0] * 0.5, tip[1] * 0.5, L]));
+    const Z = norm(dir);
+    let X = cross([0, 1, 0], Z);
+    if (Math.hypot(X[0], X[1], X[2]) < 1e-3) X = [1, 0, 0];
+    X = norm(X);
+    const Y = cross(Z, X);
+    const fl = L * rnd(0.11, 0.15);
+    for (let p = 0; p < 5; p++) {
+      const az = p * TAU / 5 + rnd(-0.15, 0.15);
+      const ca = Math.cos(az), sa = Math.sin(az);
+      for (let k = 0; k < 58; k++) {
+        const u = Math.pow(rand(), 0.8), v = rnd(-1, 1);
+        const w = fl * 0.42 * Math.sin(Math.PI * u);
+        const rr = 0.15 * fl + u * fl * 0.85, tt = v * w;
+        const lx = ca * rr - sa * tt, ly = sa * rr + ca * tt, lz = u * 0.25 * fl - 0.1 * fl * v * v;
+        const wx = worldTip[0] + X[0] * lx + Y[0] * ly + Z[0] * lz;
+        const wy = worldTip[1] + X[1] * lx + Y[1] * ly + Z[1] * lz;
+        const wz = worldTip[2] + X[2] * lx + Y[2] * ly + Z[2] * lz;
+        const c = mix3([0.96, 0.92, 0.75], [1.0, 0.98, 1.0], smooth(0.15, 0.5, u));
+        const sh = rnd(0.85, 1.18);
+        put(outPts, wx, wy, wz, Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh), 0, 0, 0, rand(), 0);
+        if (outSamples && k % 14 === 0) outSamples.push([wx, wy, wz]);
+      }
+      const ex = worldTip[0] + (X[0] * ca + Y[0] * sa) * fl + Z[0] * 0.22 * fl;
+      const ey = worldTip[1] + (X[1] * ca + Y[1] * sa) * fl + Z[1] * 0.22 * fl;
+      const ez = worldTip[2] + (X[2] * ca + Y[2] * sa) * fl + Z[2] * 0.22 * fl;
+      const d = norm([X[0] * ca + Y[0] * sa + Z[0] * 0.4, X[1] * ca + Y[1] * sa + Z[1] * 0.4, X[2] * ca + Y[2] * sa + Z[2] * 0.4]);
+      const hLen = fl * 0.35, seed = rand();
+      put(outHair, ex, ey, ez, 0.95, 0.95, 1.0, d[0] * hLen, d[1] * hLen, d[2] * hLen, seed, 0);
+      put(outHair, ex, ey, ez, 1, 1, 1, d[0] * hLen, d[1] * hLen, d[2] * hLen, seed, 1);
+    }
+  });
+}
+
