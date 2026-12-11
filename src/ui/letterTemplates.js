@@ -737,4 +737,19 @@ export async function exportKeepsakePosterPng(bouquetCanvas, spec, onToast) {
   ctx.fillText(tpl.name.toUpperCase(), 1540, 954);
   ctx.globalAlpha = 1;
 
+  try {
+    await drawLetterCardToCanvas(ctx, 910, 64, 630, lt);
+    if (isSafePhotoDataUrl(lt.photo)) await drawPolaroidToCanvas(ctx, lt.photo, lt.photoCaption, 96, 610, 250, -0.07);
+    const blob = await new Promise((resolve, reject) => cv.toBlob(b => (b ? resolve(b) : reject(new Error('empty'))), 'image/png'));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.download = `bouquet-letter-${tpl.id}.png`;
+    a.href = url;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    onToast?.(`Saved bouquet-letter-${tpl.id}.png`);
+  } catch (err) {
+    console.warn('Poster export failed', err);
+    onToast?.('Could not save the poster in this browser');
+  }
 }
